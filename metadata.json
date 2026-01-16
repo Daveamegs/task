@@ -1,0 +1,7 @@
+{
+  "name": "OneUs Global Services",
+  "description": "An enterprise-grade remote execution and representation platform providing nationwide professional errand execution, event representation, and business support with corporate standards.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
