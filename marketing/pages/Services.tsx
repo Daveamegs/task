@@ -1,63 +1,126 @@
+import React from "react";
+import { Link } from "react-router-dom";
 
-import React from 'react';
+const categories = [
+  {
+    icon: "\u{1F464}",
+    iconBg: "bg-blue-50",
+    title: "Personal Services",
+    description: "Discreet, high-fidelity execution for individuals.",
+    capabilities: ["Errand Fulfilment", "Event Representation"],
+    capDescs: [
+      "Nationwide logistics and pickup",
+      "Professional on-ground presence",
+    ],
+  },
+  {
+    icon: "\u{1F6E0}\uFE0F",
+    iconBg: "bg-green-50",
+    title: "Custom Representation",
+    description:
+      "High-complexity specialized tasks with bespoke protocols.",
+    capabilities: [],
+    capDescs: [],
+    cta: { text: "Inquire via Advisory", href: "/contact" },
+  },
+  {
+    icon: "\u{1F3E2}",
+    iconBg: "bg-purple-50",
+    title: "Business & Enterprise",
+    description: "On-ground operational support for SMEs and corporations.",
+    capabilities: ["Legal Support", "Background Checks", "Business Consultancy"],
+    capDescs: [
+      "Filing and administrative",
+      "Identity and property verification",
+      "Field intelligence",
+    ],
+  },
+];
 
 const Services: React.FC = () => {
-  const categories = [
-    {
-      title: "Remote Errand Execution",
-      items: ["Bank Filings & Document Retrieval", "LGA/State Govt. Permits", "Physical Parcel Delivery/Pickup", "Market Research & Sample Collection"],
-      icon: "🏃"
-    },
-    {
-      title: "Event Representation",
-      items: ["Corporate Meeting Attendance", "Family Ceremony Representation", "Traditional Wedding Logistics", "Funeral Support & Coordination"],
-      icon: "👔"
-    },
-    {
-      title: "Property & Asset Verifications",
-      items: ["Real Estate Inspections", "Vehicle History Verification", "Business Premises Audit", "Construction Progress Reporting"],
-      icon: "🏠"
-    },
-    {
-      title: "Logistics & Business Support",
-      items: ["Nationwide Bulk Distribution", "Regional Partnership Vetting", "Warehousing Oversight", "Local Regulatory Liaison"],
-      icon: "📈"
-    }
-  ];
-
   return (
-    <div className="py-20 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl font-black brand-blue mb-4">Enterprise-Scale Remote Operations</h1>
-          <p className="text-gray-500 max-w-2xl mx-auto">We provide the physical presence your business needs, anywhere in the country.</p>
+    <div>
+      {/* Dark Header */}
+      <section className="bg-gray-900 text-white py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            Designed for remote control.
+          </h1>
+          <p className="text-gray-400 max-w-2xl mx-auto">
+            Every service is built for transparency, accountability, and
+            documented evidence.
+          </p>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-          {categories.map((cat, idx) => (
-            <div key={idx} className="p-10 rounded-3xl bg-gray-50 border border-gray-100 hover:shadow-xl transition-all">
-              <div className="text-4xl mb-6">{cat.icon}</div>
-              <h3 className="text-2xl font-bold brand-blue mb-6">{cat.title}</h3>
-              <ul className="space-y-4">
-                {cat.items.map((item, i) => (
-                  <li key={i} className="flex items-center space-x-3 text-gray-600">
-                    <div className="w-1.5 h-1.5 bg-[#4ade80] rounded-full"></div>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+      {/* Service Categories */}
+      <section className="py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {categories.map((cat, idx) => (
+              <div
+                key={idx}
+                className="p-10 rounded-3xl bg-gray-50 border border-gray-100 hover:shadow-xl transition-all"
+              >
+                <div
+                  className={`w-16 h-16 ${cat.iconBg} rounded-2xl flex items-center justify-center mb-6 text-3xl`}
+                >
+                  {cat.icon}
+                </div>
+                <h3 className="text-2xl font-bold brand-blue mb-3">
+                  {cat.title}
+                </h3>
+                <p className="text-gray-500 text-sm mb-6">{cat.description}</p>
 
-        <div className="mt-20 p-12 gradient-brand rounded-3xl text-white text-center">
-          <h2 className="text-3xl font-bold mb-6">Need a custom enterprise solution?</h2>
-          <p className="mb-8 opacity-90 max-w-xl mx-auto">We work with corporate partners for large-scale recurring nationwide tasks. Let's discuss your specific operational requirements.</p>
-          <button className="px-10 py-4 bg-white text-[#2E3192] rounded-full font-bold hover:shadow-2xl transition-all">
-            Schedule a Strategy Call
-          </button>
+                {cat.capabilities.length > 0 && (
+                  <ul className="space-y-4">
+                    {cat.capabilities.map((cap, i) => (
+                      <li key={i}>
+                        <span className="font-bold text-gray-800 text-sm">
+                          {cap}
+                        </span>
+                        {cat.capDescs[i] && (
+                          <p className="text-xs text-gray-400 mt-0.5">
+                            {cat.capDescs[i]}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {cat.cta && (
+                  <Link
+                    to={cat.cta.href}
+                    className="inline-block mt-6 px-6 py-3 bg-[#2E3192] text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity"
+                  >
+                    {cat.cta.text}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Strategic Planning CTA */}
+      <section className="bg-gray-900 py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl font-bold text-white mb-4">
+            Strategic Planning
+          </h2>
+          <p className="text-gray-400 max-w-xl mx-auto mb-8">
+            Calculate your project overhead and see how much you can save with
+            OneUs remote execution model.
+          </p>
+          <Link
+            to="/pricing"
+            className="inline-block px-10 py-4 bg-[#4ade80] text-white rounded-xl font-bold hover:bg-[#22c55e] transition-all"
+          >
+            Access Pricing Portal
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };

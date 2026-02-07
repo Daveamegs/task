@@ -1,109 +1,146 @@
+import React, { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { supabase } from "../../lib/supabase";
 
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { UserRole } from '../../types';
-
-interface LoginProps {
-  onLogin: (role: UserRole) => void;
-}
-
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+const Login: React.FC<{ onLogin: (role: string) => void }> = ({ onLogin }) => {
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleDemoLogin = (role: UserRole) => {
+  const handleLogin = async () => {
+    if (!email || !password) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
     setIsLoading(true);
-    setTimeout(() => {
-      onLogin(role);
-      navigate('/app');
-    }, 800);
+    setError("");
+
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (authError || !data.user) {
+      setError(authError?.message || "Login failed");
+      setIsLoading(false);
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", data.user.id)
+      .single();
+
+    if (profileError || !profile) {
+      setError("Profile not found. Contact admin.");
+      setIsLoading(false);
+      return;
+    }
+
+    onLogin(profile.role);
+    navigate("/app");
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 font-['Poppins']">
-      <div className="max-w-md w-full space-y-8 bg-white p-10 rounded-3xl shadow-xl">
-        <div>
-          <div className="flex justify-center">
-            <div className="w-12 h-12 gradient-brand rounded-xl flex items-center justify-center text-white font-bold text-2xl">U</div>
-          </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-[#2E3192]">
-            OneUs Platform
+    <div className="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+      <div className="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100">
+        <div className="text-center mb-8">
+          <img
+            src="/oneus-logo.png"
+            className="h-12 w-auto mx-auto mb-4"
+            alt="OneUs Logo"
+          />
+          <h2 className="text-3xl font-bold text-[#2E3192] mb-2">
+            Welcome Back
           </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Sign in to manage your remote operations
+          <p className="text-gray-500 text-sm">
+            Sign in to your OneUs account
           </p>
         </div>
-        
-        <form className="mt-8 space-y-6" onSubmit={(e) => e.preventDefault()}>
-          <div className="rounded-md shadow-sm -space-y-px">
-            <div>
-              <input
-                type="email"
-                required
-                className="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div>
-              <input
-                type="password"
-                required
-                className="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <input type="checkbox" className="h-4 w-4 text-brand-blue focus:ring-brand-blue border-gray-300 rounded" />
-              <label className="ml-2 block text-sm text-gray-900">Remember me</label>
-            </div>
-            <div className="text-sm">
-              <a href="#" className="font-medium text-brand-blue hover:text-blue-500">Forgot your password?</a>
-            </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleLogin();
+          }}
+          className="space-y-5"
+        >
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-[#2E3192] focus:ring-2 focus:ring-blue-100 transition-all"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
 
           <div>
-            <button
-              disabled={isLoading}
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-lg text-white bg-brand-blue hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-blue transition-all"
-            >
-              {isLoading ? 'Signing in...' : 'Sign in'}
-            </button>
+            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
+              Password
+            </label>
+            <input
+              type="password"
+              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-[#2E3192] focus:ring-2 focus:ring-blue-100 transition-all"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
+
+          <div className="flex items-center justify-between text-xs">
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                className="rounded border-gray-300 text-[#2E3192] focus:ring-[#2E3192]"
+              />
+              <span className="text-gray-600">Remember me</span>
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-[#2E3192] font-bold hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+
+          {error && (
+            <p className="text-red-500 text-sm text-center">{error}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-[#2E3192] text-white p-4 rounded-xl font-bold shadow-lg shadow-blue-900/20 hover:opacity-90 transition-all disabled:opacity-50"
+          >
+            {isLoading ? "Signing in..." : "Sign In"}
+          </button>
         </form>
 
-        <div className="mt-6">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white text-gray-500">Quick Demo Access (Choose Role)</span>
-            </div>
-          </div>
+        <p className="text-center mt-6 text-sm text-gray-500">
+          Don't have an account?{" "}
+          <Link
+            to="/register"
+            className="text-[#2E3192] font-bold hover:underline"
+          >
+            Register
+          </Link>
+        </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <button onClick={() => handleDemoLogin(UserRole.CLIENT)} className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">
-              As Client
-            </button>
-            <button onClick={() => handleDemoLogin(UserRole.ADMIN)} className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">
-              As Admin
-            </button>
-            <button onClick={() => handleDemoLogin(UserRole.MANAGER)} className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">
-              As Manager
-            </button>
-            <button onClick={() => handleDemoLogin(UserRole.AGENT)} className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">
-              As Agent
-            </button>
-          </div>
+        <div className="mt-8 pt-6 border-t border-gray-100 text-center">
+          <Link
+            to="/"
+            className="text-xs text-gray-400 hover:text-gray-600"
+          >
+            &larr; Back to Home
+          </Link>
         </div>
       </div>
     </div>

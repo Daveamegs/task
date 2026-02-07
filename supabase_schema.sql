@@ -3,6 +3,8 @@
 
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
+-- Enable pgcrypto for password hashing
+create extension if not exists "pgcrypto";
 
 -- 1. Profiles Table
 create table public.profiles (
@@ -10,6 +12,7 @@ create table public.profiles (
   email text unique not null,
   full_name text,
   avatar_url text,
+  role text default 'Client',
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 
@@ -110,3 +113,57 @@ create policy "Admins can view all tasks" on public.tasks for select using (
 -- task-documents (private)
 -- payment-proofs (private)
 -- reports (private)
+
+-- SEED DATA: Create test users for all roles
+-- Admin: naveen@stallioni.com / Stl@A662
+-- Client: client@oneusglobal.com / Client@123
+-- Agent: agent@oneusglobal.com / Agent@123
+-- Manager: manager@oneusglobal.com / Manager@123
+
+DO $$
+DECLARE
+  v_id uuid;
+  v_check uuid;
+BEGIN
+
+  -- 1. ADMIN USER
+  SELECT id INTO v_check FROM auth.users WHERE email = 'naveen@stallioni.com';
+  IF v_check IS NULL THEN
+    v_id := uuid_generate_v4();
+    INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+    VALUES (v_id, 'naveen@stallioni.com', crypt('Stl@A662', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', 'authenticated', 'authenticated');
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (v_id, 'naveen@stallioni.com', 'System Admin', 'Admin');
+  END IF;
+
+  -- 2. CLIENT USER
+  SELECT id INTO v_check FROM auth.users WHERE email = 'client@oneusglobal.com';
+  IF v_check IS NULL THEN
+    v_id := uuid_generate_v4();
+    INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+    VALUES (v_id, 'client@oneusglobal.com', crypt('Client@123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', 'authenticated', 'authenticated');
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (v_id, 'client@oneusglobal.com', 'Demo Customer', 'Client');
+  END IF;
+
+  -- 3. AGENT USER
+  SELECT id INTO v_check FROM auth.users WHERE email = 'agent@oneusglobal.com';
+  IF v_check IS NULL THEN
+    v_id := uuid_generate_v4();
+    INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+    VALUES (v_id, 'agent@oneusglobal.com', crypt('Agent@123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', 'authenticated', 'authenticated');
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (v_id, 'agent@oneusglobal.com', 'Demo Agent', 'Agent');
+  END IF;
+
+  -- 4. MANAGER USER
+  SELECT id INTO v_check FROM auth.users WHERE email = 'manager@oneusglobal.com';
+  IF v_check IS NULL THEN
+    v_id := uuid_generate_v4();
+    INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+    VALUES (v_id, 'manager@oneusglobal.com', crypt('Manager@123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', 'authenticated', 'authenticated');
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (v_id, 'manager@oneusglobal.com', 'Demo Manager', 'Manager');
+  END IF;
+
+END $$;
