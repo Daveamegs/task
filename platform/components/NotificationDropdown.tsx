@@ -1,0 +1,172 @@
+import React, { useState, useEffect, useRef } from "react";
+import { supabase } from "../../lib/supabase";
+import { useNavigate } from "react-router-dom";
+import { UserRole } from "../../types";
+
+interface NotificationDropdownProps {
+  userRole: UserRole;
+}
+
+interface NotifItem {
+  id: string;
+  title: string;
+  description?: string;
+  type: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole }) => {
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotifItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Try notifications table (role-based) first, fallback to client_notifications
+      const table =
+        userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
+
+      const query =
+        userRole === UserRole.CLIENT
+          ? supabase
+              .from(table)
+              .select("id, title, message, type, is_read, created_at")
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false })
+              .limit(5)
+          : supabase
+              .from(table)
+              .select("id, title, description, type, is_read, created_at")
+              .order("created_at", { ascending: false })
+              .limit(5);
+
+      const { data } = await query;
+      if (data) {
+        const mapped = data.map((n: any) => ({
+          id: n.id,
+          title: n.title,
+          description: n.description || n.message || "",
+          type: n.type,
+          is_read: n.is_read,
+          created_at: n.created_at,
+        }));
+        setNotifications(mapped);
+        setUnreadCount(mapped.filter((n) => !n.is_read).length);
+      }
+    };
+
+    fetchNotifications();
+  }, [userRole]);
+
+  // Close on outside click
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const timeAgo = (iso: string) => {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  };
+
+  const getNotifPath = () => {
+    switch (userRole) {
+      case UserRole.CLIENT:
+        return "/app/notifications";
+      case UserRole.ADMIN:
+      case UserRole.SUPER_ADMIN:
+        return "/app/notifications-admin";
+      case UserRole.MANAGER:
+        return "/app/manager-notifications";
+      case UserRole.AGENT:
+        return "/app/agent-notifications";
+      default:
+        return "/app/notifications";
+    }
+  };
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="p-2 bg-gray-100 rounded-full cursor-pointer hover:bg-gray-200 transition-colors relative"
+      >
+        <span className="text-base">🔔</span>
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-scale-in">
+          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+            <h4 className="text-sm font-bold text-gray-800">Notifications</h4>
+            {unreadCount > 0 && (
+              <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">
+                {unreadCount} new
+              </span>
+            )}
+          </div>
+
+          <div className="max-h-72 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <div className="p-6 text-center text-gray-400 text-sm">
+                No notifications yet
+              </div>
+            ) : (
+              notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className={`px-4 py-3 border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors ${
+                    !n.is_read ? "bg-blue-50/30 border-l-2 border-l-[#2E3192]" : ""
+                  }`}
+                >
+                  <p className={`text-xs ${!n.is_read ? "font-bold" : "font-medium"} text-gray-800 truncate`}>
+                    {n.title}
+                  </p>
+                  {n.description && (
+                    <p className="text-[10px] text-gray-500 truncate mt-0.5">
+                      {n.description}
+                    </p>
+                  )}
+                  <p className="text-[10px] text-gray-400 mt-1">{timeAgo(n.created_at)}</p>
+                </div>
+              ))
+            )}
+          </div>
+
+          <button
+            onClick={() => {
+              setOpen(false);
+              navigate(getNotifPath());
+            }}
+            className="w-full py-3 text-center text-xs font-bold text-[#2E3192] hover:bg-gray-50 transition-colors border-t border-gray-100"
+          >
+            View All Notifications
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default NotificationDropdown;

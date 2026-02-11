@@ -22,6 +22,31 @@ import AgentDashboard from "./platform/dashboards/AgentDashboard";
 import ManageTasks from "./platform/admin/ManageTasks";
 import UserDirectory from "./platform/admin/UserDirectory";
 import AuditLogs from "./platform/admin/AuditLogs";
+import InvoiceManagement from "./platform/admin/InvoiceManagement";
+import PaymentManagement from "./platform/admin/PaymentManagement";
+import AgentManagement from "./platform/admin/AgentManagement";
+import ManagerManagement from "./platform/admin/ManagerManagement";
+import RoleManagement from "./platform/admin/RoleManagement";
+import Reports from "./platform/admin/Reports";
+import Settings from "./platform/admin/Settings";
+import AdminNotifications from "./platform/admin/AdminNotifications";
+import ServiceTypes from "./platform/admin/ServiceTypes";
+import TargetStates from "./platform/admin/TargetStates";
+
+import ClientTasks from "./platform/client/ClientTasks";
+import ClientInvoices from "./platform/client/ClientInvoices";
+import ClientNotifications from "./platform/client/ClientNotifications";
+import ClientProfile from "./platform/client/ClientProfile";
+import ClientReports from "./platform/client/ClientReports";
+
+import AgentTasks from "./platform/agent/AgentTasks";
+import AgentNotifications from "./platform/agent/AgentNotifications";
+
+import ManagerTeam from "./platform/manager/ManagerTeam";
+import ManagerAssignments from "./platform/manager/ManagerAssignments";
+import ManagerNotifications from "./platform/manager/ManagerNotifications";
+import ManagerReports from "./platform/manager/ManagerReports";
+import ManagerApprovals from "./platform/manager/ManagerApprovals";
 
 import { UserRole } from "./types";
 
@@ -36,8 +61,8 @@ const App: React.FC = () => {
     }
   }, []);
 
-  const handleLogin = (role: UserRole) => {
-    const newUser = { id: "dummy-id", role };
+  const handleLogin = (role: UserRole, userId?: string) => {
+    const newUser = { id: userId || "unknown", role };
     setUser(newUser);
     localStorage.setItem("oneus_auth", JSON.stringify(newUser));
   };
@@ -99,10 +124,38 @@ const App: React.FC = () => {
             }
           />
 
+          {/* ========== CLIENT ROUTES ========== */}
+          <Route path="tasks" element={<ClientTasks />} />
+          <Route path="invoices" element={<ClientInvoices />} />
+          <Route path="notifications" element={<ClientNotifications />} />
+          <Route path="reports" element={<ClientReports />} />
+          <Route path="profile" element={<ClientProfile />} />
+
+          {/* ========== MANAGER ROUTES ========== */}
+          <Route path="team" element={<ManagerTeam />} />
+          <Route path="approvals" element={<ManagerApprovals />} />
+          <Route path="assignments" element={<ManagerAssignments />} />
+          <Route path="manager-notifications" element={<ManagerNotifications />} />
+          <Route path="manager-reports" element={<ManagerReports />} />
+
+          {/* ========== AGENT ROUTES ========== */}
+          <Route path="agent-tasks" element={<AgentTasks />} />
+          <Route path="agent-notifications" element={<AgentNotifications />} />
+
           {/* ========== ADMIN ROUTES ========== */}
           <Route path="manage-tasks" element={<ManageTasks />} />
           <Route path="users" element={<UserDirectory />} />
           <Route path="logs" element={<AuditLogs />} />
+          <Route path="invoices-admin" element={<InvoiceManagement />} />
+          <Route path="payments" element={<PaymentManagement />} />
+          <Route path="agents" element={<AgentManagement />} />
+          <Route path="managers" element={<ManagerManagement />} />
+          <Route path="roles" element={<RoleManagement />} />
+          <Route path="reports-admin" element={<Reports />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="notifications-admin" element={<AdminNotifications />} />
+          <Route path="service-types" element={<ServiceTypes />} />
+          <Route path="target-states" element={<TargetStates />} />
         </Route>
       </Routes>
     </BrowserRouter>

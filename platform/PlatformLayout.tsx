@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { UserRole } from "../types";
 import { supabase } from "../lib/supabase";
+import NotificationDropdown from "./components/NotificationDropdown";
 
 interface PlatformLayoutProps {
   user: { id: string; role: UserRole };
@@ -37,31 +38,45 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         ...baseItems,
         { name: "My Tasks", path: "/app/tasks", icon: "📝" },
         { name: "Invoices", path: "/app/invoices", icon: "📄" },
+        { name: "Reports", path: "/app/reports", icon: "📊" },
+        { name: "Notifications", path: "/app/notifications", icon: "🔔" },
+        { name: "Profile", path: "/app/profile", icon: "👤" },
       ];
     }
 
     if (user.role === UserRole.ADMIN || user.role === UserRole.SUPER_ADMIN) {
       return [
         ...baseItems,
-        { name: "Manage Tasks", path: "/app/manage-tasks", icon: "⚙️" },
-        { name: "User Directory", path: "/app/users", icon: "👥" },
+        { name: "Task Management", path: "/app/manage-tasks", icon: "📋" },
+        { name: "Invoices", path: "/app/invoices-admin", icon: "📄" },
+        { name: "Payments", path: "/app/payments", icon: "💰" },
+        { name: "User Management", path: "/app/users", icon: "👥" },
+        { name: "Role Management", path: "/app/roles", icon: "🛡" },
+        { name: "Agent Management", path: "/app/agents", icon: "🏃" },
+        { name: "Manager Management", path: "/app/managers", icon: "👔" },
+        { name: "Reports", path: "/app/reports-admin", icon: "📈" },
         { name: "Audit Logs", path: "/app/logs", icon: "📜" },
+        { name: "Notifications", path: "/app/notifications-admin", icon: "🔔" },
+        { name: "Settings", path: "/app/settings", icon: "⚙️" },
       ];
     }
 
     if (user.role === UserRole.MANAGER) {
       return [
         ...baseItems,
+        { name: "Approvals", path: "/app/approvals", icon: "✅" },
         { name: "Team Status", path: "/app/team", icon: "🤝" },
         { name: "Assignments", path: "/app/assignments", icon: "📌" },
+        { name: "Reports", path: "/app/manager-reports", icon: "📈" },
+        { name: "Notifications", path: "/app/manager-notifications", icon: "🔔" },
       ];
     }
 
     if (user.role === UserRole.AGENT) {
       return [
         ...baseItems,
-        { name: "My Assignments", path: "/app/assigned", icon: "🏃" },
-        { name: "Submit Report", path: "/app/reports", icon: "✅" },
+        { name: "My Tasks", path: "/app/agent-tasks", icon: "🏃" },
+        { name: "Notifications", path: "/app/agent-notifications", icon: "🔔" },
       ];
     }
 
@@ -129,11 +144,10 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
               "Dashboard"}
           </h2>
           <div className="flex items-center space-x-4">
-            <div className="p-2 bg-gray-100 rounded-full cursor-pointer hover:bg-gray-200">
-              🔔
-            </div>
-            <div className="text-xs font-medium text-gray-400">
-              System Live • 12ms latency
+            <NotificationDropdown userRole={user.role} />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+              System Live
             </div>
           </div>
         </header>

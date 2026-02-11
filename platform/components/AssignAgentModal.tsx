@@ -1,0 +1,204 @@
+import React, { useEffect, useState, useMemo } from "react";
+import { supabase } from "../../lib/supabase";
+
+interface AgentRow {
+  id: string;
+  full_name: string;
+  email: string;
+  avatar_url: string | null;
+  location: string;
+  status: string;
+  active_tasks: number;
+}
+
+interface Props {
+  taskId: string;
+  onClose: () => void;
+  onAssigned: () => void;
+}
+
+const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
+  const [agents, setAgents] = useState<AgentRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [assigning, setAssigning] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadAgents = async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, full_name, email, avatar_url, location, status")
+        .eq("role", "Agent");
+
+      const agentList: AgentRow[] = (data || []).map((a: any) => ({
+        id: a.id,
+        full_name: a.full_name || "Unknown",
+        email: a.email || "",
+        avatar_url: a.avatar_url,
+        location: a.location || "Not Set",
+        status: a.status || "available",
+        active_tasks: 0,
+      }));
+
+      if (agentList.length > 0) {
+        const { data: taskCounts } = await supabase
+          .from("tasks")
+          .select("assigned_agent_id")
+          .in("status", ["Assigned", "In Progress"])
+          .in(
+            "assigned_agent_id",
+            agentList.map((a) => a.id)
+          );
+
+        if (taskCounts) {
+          const counts: Record<string, number> = {};
+          taskCounts.forEach((t: any) => {
+            counts[t.assigned_agent_id] =
+              (counts[t.assigned_agent_id] || 0) + 1;
+          });
+          agentList.forEach((a) => {
+            a.active_tasks = counts[a.id] || 0;
+          });
+        }
+      }
+
+      setAgents(agentList);
+      setLoading(false);
+    };
+
+    loadAgents();
+  }, []);
+
+  const filtered = useMemo(() => {
+    if (!search) return agents;
+    const term = search.toLowerCase();
+    return agents.filter(
+      (a) =>
+        a.full_name.toLowerCase().includes(term) ||
+        a.email.toLowerCase().includes(term) ||
+        a.location.toLowerCase().includes(term)
+    );
+  }, [agents, search]);
+
+  const assignAgent = async (agentId: string) => {
+    setAssigning(agentId);
+    const { error } = await supabase
+      .from("tasks")
+      .update({ assigned_agent_id: agentId, status: "Assigned" })
+      .eq("id", taskId);
+
+    if (error) {
+      alert("Failed to assign agent: " + error.message);
+      setAssigning(null);
+      return;
+    }
+
+    setAssigning(null);
+    onAssigned();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 animate-overlay">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col animate-scale-in">
+        {/* Header */}
+        <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-[#2E3192] hover:text-white transition-colors"
+            >
+              &larr;
+            </button>
+            <div>
+              <h2
+                className="text-lg font-bold"
+                style={{ color: "#2E3192" }}
+              >
+                Assign Agent
+              </h2>
+              <p className="text-xs text-gray-400">
+                Select an agent to handle this task
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="px-6 pt-4">
+          <input
+            type="text"
+            placeholder="Search agents by name, email, or location..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:border-[#2E3192]"
+          />
+        </div>
+
+        {/* Agent List */}
+        <div className="p-6 overflow-y-auto flex-1 space-y-3">
+          {loading && (
+            <p className="text-center text-gray-400 py-8">
+              Loading agents...
+            </p>
+          )}
+
+          {!loading && filtered.length === 0 && (
+            <p className="text-center text-gray-400 py-8">
+              No agents found.
+            </p>
+          )}
+
+          {filtered.map((agent) => (
+            <div
+              key={agent.id}
+              className="flex items-center justify-between p-4 bg-gray-50/50 rounded-2xl border border-gray-100 hover:border-[#2E3192]/30 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-sm"
+                  style={{ color: "#2E3192" }}
+                >
+                  {agent.full_name[0]}
+                </div>
+                <div>
+                  <p className="font-bold text-gray-900 text-sm">
+                    {agent.full_name}
+                  </p>
+                  <p className="text-xs text-gray-400">{agent.location}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      agent.status === "available"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {agent.status}
+                  </span>
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    {agent.active_tasks} active task
+                    {agent.active_tasks !== 1 ? "s" : ""}
+                  </p>
+                </div>
+                <button
+                  onClick={() => assignAgent(agent.id)}
+                  disabled={assigning === agent.id}
+                  className="px-4 py-2 bg-[#2E3192] text-white rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                >
+                  {assigning === agent.id ? "Assigning..." : "Assign"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AssignAgentModal;

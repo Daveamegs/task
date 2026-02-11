@@ -1,137 +1,472 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { supabase } from "../../lib/supabase";
+import StatusBadge from "../components/StatusBadge";
+import Pagination from "../components/Pagination";
+import QuoteGenerationModal from "../components/QuoteGenerationModal";
+import AssignAgentModal from "../components/AssignAgentModal";
+import TaskDetailAdmin from "../components/TaskDetailAdmin";
+import ReportReviewModal from "../components/ReportReviewModal";
+import StatusUpdateModal from "../components/StatusUpdateModal";
+import Toast from "../components/Toast";
 
 interface Task {
   id: string;
   service_type: string;
   location: string;
+  instructions: string;
   status: string;
   created_at: string;
-  client: { full_name: string } | null;
+  client: { full_name: string; email: string } | null;
   agent: { full_name: string } | null;
 }
 
-interface Agent {
-  id: string;
-  full_name: string;
-}
+const statusTabs = [
+  "All",
+  "Submitted",
+  "Pending Invoice",
+  "Invoiced",
+  "Paid",
+  "Assigned",
+  "In Progress",
+  "Awaiting Report",
+  "Completed",
+  "Closed",
+];
+
+const PAGE_SIZE = 10;
 
 const ManageTasks: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("All");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [page, setPage] = useState(1);
+
+  // Modals
+  const [quoteTask, setQuoteTask] = useState<Task | null>(null);
+  const [assignTaskId, setAssignTaskId] = useState<string | null>(null);
+  const [detailTask, setDetailTask] = useState<Task | null>(null);
+  const [detailReadOnly, setDetailReadOnly] = useState(false);
+  const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
+  const [reviewTaskService, setReviewTaskService] = useState("");
+  const [statusUpdateTask, setStatusUpdateTask] = useState<Task | null>(null);
+  const [toastMessage, setToastMessage] = useState("");
+
+  // Payment data
+  const [paymentStatuses, setPaymentStatuses] = useState<Record<string, string>>({});
 
   const loadData = async () => {
     setLoading(true);
-
-    const { data: taskData } = await supabase
+    const { data } = await supabase
       .from("tasks")
-      .select(`
-        id,
-        service_type,
-        location,
-        status,
-        created_at,
-        client:client_id ( full_name ),
-        agent:assigned_agent_id ( full_name )
-      `)
+      .select(
+        `id, service_type, location, instructions, status, created_at,
+        client:client_id ( full_name, email ),
+        agent:assigned_agent_id ( full_name )`
+      )
       .order("created_at", { ascending: false });
 
-    const { data: agentData } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .eq("role", "AGENT");
+    const taskList = (data as any) || [];
+    setTasks(taskList);
 
-    setTasks(taskData || []);
-    setAgents(agentData || []);
+    // Fetch payment statuses for all tasks
+    const taskIds = taskList.map((t: any) => t.id);
+    if (taskIds.length > 0) {
+      const { data: invoices } = await supabase
+        .from("invoices")
+        .select("task_id, status")
+        .in("task_id", taskIds);
+
+      if (invoices) {
+        const payMap: Record<string, string> = {};
+        invoices.forEach((inv: any) => {
+          payMap[inv.task_id] = inv.status === "paid" ? "Paid" : inv.status === "unpaid" ? "Unpaid" : inv.status;
+        });
+        setPaymentStatuses(payMap);
+      }
+    }
+
     setLoading(false);
+  };
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 3000);
   };
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const approveTask = async (taskId: string) => {
-    await supabase.from("tasks").update({ status: "Approved" }).eq("id", taskId);
-    loadData();
+  const filtered = useMemo(() => {
+    let result = tasks;
+
+    // Tab filter
+    if (activeTab !== "All") {
+      result = result.filter((t) => t.status === activeTab);
+    }
+
+    // Search
+    if (search) {
+      const term = search.toLowerCase();
+      result = result.filter(
+        (t) =>
+          t.client?.full_name?.toLowerCase().includes(term) ||
+          t.service_type.toLowerCase().includes(term) ||
+          t.location.toLowerCase().includes(term) ||
+          t.id.toLowerCase().includes(term)
+      );
+    }
+
+    // Sort
+    if (sortBy === "newest") {
+      result = [...result].sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    } else if (sortBy === "oldest") {
+      result = [...result].sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+    } else if (sortBy === "service") {
+      result = [...result].sort((a, b) =>
+        a.service_type.localeCompare(b.service_type)
+      );
+    }
+
+    return result;
+  }, [tasks, activeTab, search, sortBy]);
+
+  const paged = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, page]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab, search, sortBy]);
+
+  const tabCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: tasks.length };
+    tasks.forEach((t) => {
+      counts[t.status] = (counts[t.status] || 0) + 1;
+    });
+    return counts;
+  }, [tasks]);
+
+  const rowBorderColor: Record<string, string> = {
+    Submitted: "border-l-gray-400",
+    "Pending Invoice": "border-l-purple-500",
+    Invoiced: "border-l-blue-500",
+    "Payment Pending": "border-l-orange-500",
+    Paid: "border-l-green-400",
+    Assigned: "border-l-indigo-500",
+    "In Progress": "border-l-blue-600",
+    "Awaiting Report": "border-l-cyan-500",
+    Completed: "border-l-green-600",
+    Closed: "border-l-gray-300",
   };
 
-  const assignAgent = async (taskId: string, agentId: string) => {
-    await supabase
-      .from("tasks")
-      .update({
-        assigned_agent_id: agentId,
-        status: "Assigned",
-      })
-      .eq("id", taskId);
-
-    loadData();
+  const getActionButton = (task: Task) => {
+    switch (task.status) {
+      case "Submitted":
+        return (
+          <button
+            onClick={() => setQuoteTask(task)}
+            className="px-4 py-2 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90"
+          >
+            Create Quote
+          </button>
+        );
+      case "Pending Invoice":
+        return (
+          <button
+            onClick={() => setStatusUpdateTask(task)}
+            className="px-4 py-2 bg-yellow-500 text-white rounded-lg text-xs font-bold hover:bg-yellow-600"
+          >
+            Generate Invoice
+          </button>
+        );
+      case "Payment Pending":
+        return (
+          <button
+            onClick={() => {
+              setDetailTask(task);
+              setDetailReadOnly(false);
+            }}
+            className="px-4 py-2 bg-orange-500 text-white rounded-lg text-xs font-bold hover:bg-orange-600"
+          >
+            Verify
+          </button>
+        );
+      case "Paid":
+        return (
+          <button
+            onClick={() => setAssignTaskId(task.id)}
+            className="px-4 py-2 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700"
+          >
+            Assign Agent
+          </button>
+        );
+      case "In Progress":
+        return (
+          <button
+            onClick={() => showToast(`Monitoring live progress for #${task.id.slice(0, 8).toUpperCase()}`)}
+            className="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-100"
+          >
+            Monitor
+          </button>
+        );
+      case "Awaiting Report":
+        return (
+          <button
+            onClick={() => {
+              setReviewTaskId(task.id);
+              setReviewTaskService(task.service_type);
+            }}
+            className="px-4 py-2 bg-orange-500 text-white rounded-lg text-xs font-bold hover:bg-orange-600"
+          >
+            Review
+          </button>
+        );
+      case "Completed":
+      case "Closed":
+        return (
+          <button
+            onClick={() => {
+              setDetailTask(task);
+              setDetailReadOnly(true);
+            }}
+            className="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-50"
+          >
+            View
+          </button>
+        );
+      default:
+        return (
+          <button
+            onClick={() => {
+              setDetailTask(task);
+              setDetailReadOnly(false);
+            }}
+            className="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-50"
+          >
+            Details
+          </button>
+        );
+    }
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Manage Tasks</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold" style={{ color: "#2E3192" }}>
+          Task Management
+        </h1>
+      </div>
 
-      {loading && <p>Loading...</p>}
+      {/* Status Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {statusTabs.map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === tab
+                ? "bg-[#2E3192] text-white shadow-sm"
+                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+            }`}
+          >
+            {tab}
+            {tabCounts[tab] !== undefined && (
+              <span className="ml-1.5 opacity-70">
+                ({tabCounts[tab] || 0})
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
-      {!loading && (
-        <div className="bg-white rounded-xl border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="p-4 text-left">Client</th>
-                <th className="p-4">Service</th>
-                <th className="p-4">Location</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Assigned</th>
-                <th className="p-4">Action</th>
+      {/* Search & Sort */}
+      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+        <div className="p-6 border-b border-gray-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <input
+            type="text"
+            placeholder="Search by client, service, location, or ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full sm:w-80 px-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192]"
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="px-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192]"
+          >
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="service">Sort: Service Type</option>
+          </select>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-gray-50 text-gray-500 text-xs uppercase font-bold border-b border-gray-50">
+                <th className="px-6 py-4">Task ID</th>
+                <th className="px-6 py-4">Client</th>
+                <th className="px-6 py-4">Service</th>
+                <th className="px-6 py-4">Location</th>
+                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4">Payment</th>
+                <th className="px-6 py-4">Agent</th>
+                <th className="px-6 py-4">Date</th>
+                <th className="px-6 py-4 text-right">Action</th>
               </tr>
             </thead>
-
-            <tbody>
-              {tasks.map((task) => (
-                <tr key={task.id} className="border-t">
-                  <td className="p-4">{task.client?.full_name || "Unknown"}</td>
-                  <td className="p-4">{task.service_type}</td>
-                  <td className="p-4">{task.location}</td>
-                  <td className="p-4 font-bold">{task.status}</td>
-                  <td className="p-4">
+            <tbody className="divide-y divide-gray-50 text-sm">
+              {loading && (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-6 py-8 text-center text-gray-400"
+                  >
+                    Loading...
+                  </td>
+                </tr>
+              )}
+              {!loading && paged.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-6 py-8 text-center text-gray-400"
+                  >
+                    No tasks found.
+                  </td>
+                </tr>
+              )}
+              {paged.map((task) => (
+                <tr
+                  key={task.id}
+                  className={`hover:bg-gray-50 transition-colors border-l-4 ${rowBorderColor[task.status] || "border-l-gray-200"}`}
+                >
+                  <td className="px-6 py-4 font-mono text-xs font-bold">
+                    {task.id.slice(0, 8).toUpperCase()}
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="font-bold text-gray-900">
+                      {task.client?.full_name || "Unknown"}
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      {task.client?.email || ""}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-gray-700">
+                    {task.service_type}
+                  </td>
+                  <td className="px-6 py-4 text-gray-600">{task.location}</td>
+                  <td className="px-6 py-4">
+                    <StatusBadge status={task.status} />
+                  </td>
+                  <td className="px-6 py-4">
+                    {paymentStatuses[task.id] ? (
+                      <StatusBadge status={paymentStatuses[task.id].toLowerCase()} />
+                    ) : (
+                      <span className="text-xs text-gray-400">—</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4 text-gray-600">
                     {task.agent?.full_name || "Unassigned"}
                   </td>
-                  <td className="p-4 space-x-2">
-                    {task.status === "Submitted" && (
-                      <button
-                        onClick={() => approveTask(task.id)}
-                        className="px-3 py-1 bg-green-600 text-white rounded"
-                      >
-                        Approve
-                      </button>
-                    )}
-
-                    {task.status === "Approved" && (
-                      <select
-                        onChange={(e) =>
-                          assignAgent(task.id, e.target.value)
-                        }
-                        defaultValue=""
-                        className="border p-1"
-                      >
-                        <option value="" disabled>
-                          Assign Agent
-                        </option>
-                        {agents.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.full_name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                  <td className="px-6 py-4 text-xs text-gray-500">
+                    {new Date(task.created_at).toLocaleDateString()}
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    {getActionButton(task)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={page}
+          totalItems={filtered.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      </div>
+
+      {/* Quote Generation Modal */}
+      {quoteTask && (
+        <QuoteGenerationModal
+          task={quoteTask}
+          onClose={() => setQuoteTask(null)}
+          onCreated={() => {
+            setQuoteTask(null);
+            loadData();
+          }}
+        />
+      )}
+
+      {/* Assign Agent Modal */}
+      {assignTaskId && (
+        <AssignAgentModal
+          taskId={assignTaskId}
+          onClose={() => setAssignTaskId(null)}
+          onAssigned={() => {
+            setAssignTaskId(null);
+            loadData();
+          }}
+        />
+      )}
+
+      {/* Task Detail Admin Modal */}
+      {detailTask && (
+        <TaskDetailAdmin
+          task={detailTask}
+          onClose={() => setDetailTask(null)}
+          onStatusChange={() => {
+            setDetailTask(null);
+            loadData();
+          }}
+          readOnly={detailReadOnly}
+        />
+      )}
+
+      {/* Report Review Modal */}
+      {reviewTaskId && (
+        <ReportReviewModal
+          taskId={reviewTaskId}
+          taskService={reviewTaskService}
+          onClose={() => setReviewTaskId(null)}
+          onStatusChange={() => {
+            setReviewTaskId(null);
+            loadData();
+          }}
+        />
+      )}
+
+      {/* Status Update Modal */}
+      {statusUpdateTask && (
+        <StatusUpdateModal
+          taskId={statusUpdateTask.id}
+          currentStatus={statusUpdateTask.status}
+          onClose={() => setStatusUpdateTask(null)}
+          onUpdated={() => {
+            setStatusUpdateTask(null);
+            loadData();
+          }}
+        />
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <Toast message={toastMessage} onDismiss={() => setToastMessage("")} />
       )}
     </div>
   );

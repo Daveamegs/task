@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { TaskStatus } from "../../types";
 import { supabase } from "../../lib/supabase";
+import PaymentFlowModal from "./PaymentFlowModal";
+import DeclineReasonModal from "./DeclineReasonModal";
 
 interface Task {
   id: string;
@@ -46,14 +48,15 @@ const statusProgress: Record<string, number> = {
 };
 
 const timelineSteps = [
-  { status: TaskStatus.SUBMITTED, label: "Submitted" },
-  { status: TaskStatus.PENDING_INVOICE, label: "Reviewed" },
-  { status: TaskStatus.INVOICED, label: "Invoiced" },
-  { status: TaskStatus.PAID, label: "Paid" },
-  { status: TaskStatus.ASSIGNED, label: "Assigned" },
-  { status: TaskStatus.IN_PROGRESS, label: "In Progress" },
-  { status: TaskStatus.AWAITING_REPORT, label: "Reporting" },
-  { status: TaskStatus.COMPLETED, label: "Completed" },
+  { status: TaskStatus.SUBMITTED, label: "Submitted", desc: "Your request has been received" },
+  { status: TaskStatus.PENDING_INVOICE, label: "Under Review", desc: "Our team is preparing your quote" },
+  { status: TaskStatus.INVOICED, label: "Invoiced", desc: "Invoice ready for review" },
+  { status: TaskStatus.PAYMENT_PENDING, label: "Payment Pending", desc: "Awaiting your payment confirmation" },
+  { status: TaskStatus.PAID, label: "Paid & Confirmed", desc: "Payment verified successfully" },
+  { status: TaskStatus.ASSIGNED, label: "Agent Assigned", desc: "A field agent has been assigned" },
+  { status: TaskStatus.IN_PROGRESS, label: "In Progress", desc: "Agent is working on your task" },
+  { status: TaskStatus.AWAITING_REPORT, label: "Reporting", desc: "Agent is preparing the report" },
+  { status: TaskStatus.COMPLETED, label: "Completed", desc: "Task completed successfully" },
 ];
 
 const statusIndex: Record<string, number> = {};
@@ -68,6 +71,10 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
   const [uploading, setUploading] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [showPaymentFlow, setShowPaymentFlow] = useState(false);
+  const [showDecline, setShowDecline] = useState(false);
+  const [adminNote, setAdminNote] = useState("");
 
   const pct = statusProgress[task.status] || 0;
   const currentIdx = statusIndex[task.status] ?? -1;
@@ -76,21 +83,22 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
     const fetchRelated = async () => {
       setLoading(true);
 
-      if (
-        task.status === TaskStatus.INVOICED ||
-        task.status === TaskStatus.PENDING_INVOICE ||
-        task.status === TaskStatus.PAYMENT_PENDING
-      ) {
+      // Fetch invoice for relevant statuses
+      if ([TaskStatus.INVOICED, TaskStatus.PENDING_INVOICE, TaskStatus.PAYMENT_PENDING, TaskStatus.PAID].includes(task.status as TaskStatus)) {
         const { data } = await supabase
           .from("invoices")
-          .select("id, amount, status, issued_at")
+          .select("id, amount, status, issued_at, admin_note")
           .eq("task_id", task.id)
           .order("issued_at", { ascending: false })
           .limit(1)
           .single();
-        if (data) setInvoice(data);
+        if (data) {
+          setInvoice(data);
+          if ((data as any).admin_note) setAdminNote((data as any).admin_note);
+        }
       }
 
+      // Fetch report for completed/closed
       if (task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CLOSED) {
         const { data } = await supabase
           .from("reports")
@@ -145,14 +153,22 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
     setUploading(false);
   };
 
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) setUploadFile(file);
+  };
+
   // --- Render Sections ---
 
   const renderDraftSection = () => (
     <div className="text-center py-6">
-      <div className="w-14 h-14 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <span className="text-2xl text-gray-400">&#9998;</span>
+      <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <span className="text-3xl text-gray-400">&#9998;</span>
       </div>
-      <p className="text-sm text-gray-500 mb-6">This task is still a draft and hasn't been submitted yet.</p>
+      <p className="text-sm font-bold text-gray-700 mb-1">Draft Task</p>
+      <p className="text-xs text-gray-500 mb-6">This task hasn't been submitted yet. Continue editing to complete and submit it.</p>
       <button
         onClick={onContinueDraft}
         className="px-6 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all"
@@ -164,8 +180,8 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
 
   const renderSubmittedSection = () => (
     <div className="text-center py-6">
-      <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <span className="text-2xl text-[#2E3192]">&#9203;</span>
+      <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <span className="text-3xl text-[#2E3192]">&#9203;</span>
       </div>
       <p className="text-sm font-bold text-gray-700 mb-1">Under Review</p>
       <p className="text-xs text-gray-500">
@@ -174,69 +190,157 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
     </div>
   );
 
-  const renderInvoiceSection = () => (
-    <div className="py-4">
-      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Invoice Details</h4>
-      {invoice ? (
-        <div className="bg-gray-50 rounded-2xl p-5 space-y-3">
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Invoice ID</span>
-            <span className="font-mono font-bold text-gray-700">#{invoice.id.slice(0, 8)}</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Amount</span>
-            <span className="font-bold text-gray-900 text-lg">
-              &#8358;{invoice.amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Issued</span>
-            <span className="font-bold text-gray-700">
-              {new Date(invoice.issued_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Status</span>
-            <span className={`px-2 py-0.5 rounded text-xs font-bold ${invoice.status === "paid" ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700"}`}>
-              {invoice.status === "paid" ? "Paid" : "Unpaid"}
-            </span>
-          </div>
-          {invoice.status !== "paid" && (
-            <div className="pt-3 border-t border-gray-200">
-              <p className="text-[11px] text-gray-500 mb-3">
-                Please make payment to proceed. Once paid, upload your proof of payment.
-              </p>
+  const renderQuoteReviewSection = () => {
+    const subtotal = invoice ? invoice.amount / 1.075 : 0;
+    const vat = invoice ? invoice.amount - subtotal : 0;
+
+    return (
+      <div className="py-4 space-y-4">
+        <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Quote Review</h4>
+        {invoice ? (
+          <>
+            {/* Admin Note */}
+            {adminNote && (
+              <div className="bg-gray-50 border-l-4 border-[#2E3192] rounded-r-xl p-4">
+                <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Note from Admin</p>
+                <p className="text-sm text-gray-600 italic leading-relaxed">{adminNote}</p>
+              </div>
+            )}
+
+            {/* Fee Breakdown Card */}
+            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Service Fee</span>
+                <span className="font-bold text-gray-800">
+                  &#8358;{(subtotal * 0.85).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Logistics &amp; Transport</span>
+                <span className="font-bold text-gray-800">
+                  &#8358;{(subtotal * 0.15).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">VAT (7.5%)</span>
+                <span className="font-bold text-gray-800">
+                  &#8358;{vat.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="border-t border-blue-200 pt-3 flex justify-between items-center">
+                <span className="font-bold text-gray-700">Total Amount</span>
+                <span className="text-2xl font-black text-[#2E3192]">
+                  &#8358;{invoice.amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
             </div>
-          )}
-        </div>
-      ) : (
-        <p className="text-sm text-gray-400 text-center py-4">Invoice is being prepared...</p>
-      )}
-    </div>
-  );
+
+            {/* Invoice Details */}
+            <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+              <div className="flex justify-between text-xs">
+                <span className="text-gray-400">Invoice ID</span>
+                <span className="font-mono font-bold text-gray-600">#{invoice.id.slice(0, 8)}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-gray-400">Issued</span>
+                <span className="font-bold text-gray-600">
+                  {new Date(invoice.issued_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            {invoice.status !== "paid" && (
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setShowDecline(true)}
+                  className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-600 rounded-xl font-bold hover:bg-gray-50 transition-all text-sm"
+                >
+                  Decline / Discuss
+                </button>
+                <button
+                  onClick={() => setShowPaymentFlow(true)}
+                  className="flex-1 px-4 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all text-sm flex items-center justify-center gap-2"
+                >
+                  <span>&#10003;</span> Approve &amp; Pay
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="text-center py-6">
+            <div className="w-12 h-12 bg-yellow-50 rounded-xl flex items-center justify-center mx-auto mb-3">
+              <span className="text-xl">&#128270;</span>
+            </div>
+            <p className="text-sm text-gray-400">Invoice is being prepared...</p>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderUploadProofSection = () => (
-    <div className="py-4">
-      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Upload Payment Proof</h4>
+    <div className="py-4 space-y-4">
+      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Upload Payment Proof</h4>
+
       {uploadSuccess ? (
-        <div className="text-center py-6">
-          <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <span className="text-2xl text-green-500">&#10003;</span>
+        <div className="text-center py-8">
+          <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <span className="text-3xl text-green-500">&#10003;</span>
           </div>
-          <p className="text-sm font-bold text-green-700 mb-1">Proof Uploaded</p>
-          <p className="text-xs text-gray-500">Your payment proof has been submitted for verification.</p>
+          <p className="text-sm font-bold text-green-700 mb-1">Payment Proof Submitted!</p>
+          <p className="text-xs text-gray-500">Your payment is being verified. You'll be notified once confirmed.</p>
         </div>
       ) : (
         <>
+          {/* Amount Due Card */}
           {invoice && (
-            <div className="bg-purple-50 rounded-xl p-4 mb-4 flex justify-between items-center">
-              <span className="text-xs text-purple-600 font-bold">Amount Due</span>
-              <span className="font-bold text-purple-900">
+            <div className="bg-gradient-to-r from-[#2E3192] to-[#1a1d6b] rounded-2xl p-5 text-white relative overflow-hidden">
+              <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-xl" />
+              <p className="text-xs text-white/60 font-bold uppercase mb-1">Amount Due</p>
+              <p className="text-3xl font-black">
                 &#8358;{invoice.amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-              </span>
+              </p>
+              <p className="text-xs text-white/50 mt-1">
+                Due by {new Date(new Date(invoice.issued_at).getTime() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+              </p>
             </div>
           )}
-          <div className="border-2 border-dashed border-gray-200 rounded-2xl p-6 text-center hover:border-[#2E3192] transition-colors">
+
+          {/* Bank Transfer Details */}
+          <div className="bg-orange-50 border border-orange-100 rounded-xl p-4 space-y-2">
+            <p className="text-xs font-bold text-orange-700 flex items-center gap-1">
+              <span>&#127974;</span> Bank Transfer Details
+            </p>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Bank</span>
+                <span className="font-bold text-gray-700">GTBank (Guaranty Trust)</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Account Name</span>
+                <span className="font-bold text-gray-700">OneUs Global Services</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Account Number</span>
+                <span className="font-mono font-bold text-gray-700">0123456789</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Drag & Drop Upload Area */}
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+            className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all ${
+              dragOver
+                ? "border-[#2E3192] bg-blue-50"
+                : uploadFile
+                ? "border-green-300 bg-green-50"
+                : "border-gray-200 hover:border-[#2E3192]"
+            }`}
+          >
             <input
               type="file"
               accept="image/*,.pdf"
@@ -244,22 +348,40 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
               className="hidden"
               id="proof-upload"
             />
-            <label htmlFor="proof-upload" className="cursor-pointer">
-              <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-3">
-                <span className="text-xl text-gray-400">&#8679;</span>
+            <label htmlFor="proof-upload" className="cursor-pointer block">
+              <div className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 ${
+                uploadFile ? "bg-green-100" : "bg-gray-100"
+              }`}>
+                <span className="text-xl">{uploadFile ? "&#128206;" : "&#8679;"}</span>
               </div>
-              <p className="text-sm font-bold text-gray-700">
-                {uploadFile ? uploadFile.name : "Click to upload proof"}
-              </p>
-              <p className="text-[10px] text-gray-400 mt-1">PNG, JPG, or PDF (max 5MB)</p>
+              {uploadFile ? (
+                <>
+                  <p className="text-sm font-bold text-green-700">{uploadFile.name}</p>
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    {(uploadFile.size / 1024).toFixed(0)} KB — Click to change
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-bold text-gray-700">
+                    Drag &amp; drop or click to upload
+                  </p>
+                  <p className="text-[10px] text-gray-400 mt-1">PNG, JPG, or PDF (max 5MB)</p>
+                </>
+              )}
             </label>
           </div>
+
           <button
             onClick={handleUploadProof}
             disabled={!uploadFile || uploading}
-            className="w-full mt-4 px-6 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full px-6 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            {uploading ? "Uploading..." : "Submit Proof of Payment"}
+            {uploading ? (
+              "Uploading..."
+            ) : (
+              <><span>&#128274;</span> Submit Proof of Payment</>
+            )}
           </button>
         </>
       )}
@@ -271,30 +393,62 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
       <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-6">Progress Timeline</h4>
       <div className="space-y-0">
         {timelineSteps.map((step, i) => {
-          const done = i <= currentIdx;
+          const done = i < currentIdx;
           const active = i === currentIdx;
+          const upcoming = i > currentIdx;
+
           return (
-            <div key={step.status} className="flex items-start gap-3">
+            <div key={step.status} className="flex items-start gap-4">
+              {/* Connector + Dot */}
               <div className="flex flex-col items-center">
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${
                     active
-                      ? "bg-[#2E3192] text-white ring-4 ring-blue-100"
+                      ? "bg-[#2E3192] text-white ring-4 ring-blue-100 animate-pulse"
                       : done
                       ? "bg-green-500 text-white"
                       : "bg-gray-100 text-gray-400"
                   }`}
                 >
-                  {done && !active ? "\u2713" : i + 1}
+                  {done ? "\u2713" : i + 1}
                 </div>
                 {i < timelineSteps.length - 1 && (
-                  <div className={`w-0.5 h-8 ${done ? "bg-green-300" : "bg-gray-100"}`} />
+                  <div className={`w-0.5 h-10 transition-colors ${
+                    done ? "bg-green-300" : active ? "bg-blue-200" : "bg-gray-100"
+                  }`} />
                 )}
               </div>
-              <div className="pt-1">
-                <p className={`text-sm font-bold ${active ? "text-[#2E3192]" : done ? "text-gray-700" : "text-gray-400"}`}>
-                  {step.label}
+
+              {/* Content */}
+              <div className="pt-1 pb-4 flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className={`text-sm font-bold ${
+                    active ? "text-[#2E3192]" : done ? "text-gray-700" : "text-gray-400"
+                  }`}>
+                    {step.label}
+                  </p>
+                  {done && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-600">Done</span>
+                  )}
+                  {active && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#2E3192] animate-pulse">Active</span>
+                  )}
+                </div>
+                <p className={`text-xs mt-0.5 ${active ? "text-gray-600" : upcoming ? "text-gray-300" : "text-gray-400"}`}>
+                  {step.desc}
                 </p>
+
+                {/* Inline action hints for specific active steps */}
+                {active && step.status === TaskStatus.PAYMENT_PENDING && (
+                  <div className="mt-2 px-3 py-2 bg-red-50 border border-red-100 rounded-lg text-xs text-red-600 font-bold">
+                    &#9888; Action Required — Upload payment proof to proceed
+                  </div>
+                )}
+                {active && step.status === TaskStatus.INVOICED && (
+                  <div className="mt-2 px-3 py-2 bg-orange-50 border border-orange-100 rounded-lg text-xs text-orange-600 font-bold">
+                    &#9888; Action Required — Review and approve the invoice
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -304,39 +458,75 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
   );
 
   const renderReportSection = () => (
-    <div className="py-4">
-      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Completion Report</h4>
+    <div className="py-4 space-y-4">
+      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Completion Report</h4>
       {report ? (
         <div className="space-y-4">
-          <div className="bg-green-50 rounded-2xl p-5">
+          {/* Success Banner */}
+          <div className="bg-green-50 border border-green-100 rounded-2xl p-5 text-center">
+            <div className="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <span className="text-2xl">&#127942;</span>
+            </div>
+            <p className="text-sm font-bold text-green-700 mb-1">Task Completed Successfully!</p>
+            <p className="text-xs text-gray-500">
+              Completed on {new Date(report.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+            </p>
+          </div>
+
+          {/* Report Content */}
+          <div className="bg-gray-50 rounded-2xl p-5">
+            <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">Agent Report</p>
             <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{report.content}</p>
           </div>
+
+          {/* Attachments with download buttons */}
           {report.file_urls && report.file_urls.length > 0 && (
             <div>
-              <p className="text-xs font-bold text-gray-400 uppercase mb-2">Attachments</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">
+                Attachments ({report.file_urls.length})
+              </p>
               <div className="space-y-2">
-                {report.file_urls.map((url, i) => (
-                  <a
-                    key={i}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors text-sm font-bold text-[#2E3192]"
-                  >
-                    <span>&#128206;</span>
-                    Attachment {i + 1}
-                  </a>
-                ))}
+                {report.file_urls.map((url, i) => {
+                  const fileName = url.split("/").pop() || `Attachment ${i + 1}`;
+                  return (
+                    <a
+                      key={i}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-xl hover:border-[#2E3192] hover:shadow-sm transition-all group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
+                          <span className="text-sm">&#128206;</span>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-gray-700 group-hover:text-[#2E3192] transition-colors">{fileName}</p>
+                          <p className="text-[10px] text-gray-400">Click to download</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-[#2E3192] opacity-0 group-hover:opacity-100 transition-opacity">
+                        &#8595; Download
+                      </span>
+                    </a>
+                  );
+                })}
               </div>
             </div>
           )}
-          <p className="text-[10px] text-gray-400">
-            Report submitted on {new Date(report.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-          </p>
+
+          {/* Full Report Download */}
+          <button className="w-full px-4 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-all text-sm flex items-center justify-center gap-2">
+            <span>&#128196;</span> Download Full Report
+          </button>
         </div>
       ) : (
-        <div className="text-center py-6">
-          <p className="text-sm text-gray-400">No report available yet.</p>
+        <div className="text-center py-8">
+          <div className="w-14 h-14 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+            <span className="text-2xl text-gray-300">&#128196;</span>
+          </div>
+          <p className="text-sm text-gray-400 font-bold">No report available yet</p>
+          <p className="text-xs text-gray-300 mt-1">The agent's report will appear here once submitted.</p>
         </div>
       )}
     </div>
@@ -350,7 +540,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
         return renderSubmittedSection();
       case TaskStatus.PENDING_INVOICE:
       case TaskStatus.INVOICED:
-        return renderInvoiceSection();
+        return renderQuoteReviewSection();
       case TaskStatus.PAYMENT_PENDING:
         return renderUploadProofSection();
       case TaskStatus.COMPLETED:
@@ -362,12 +552,12 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-overlay">
+      <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
         {/* Header */}
         <div className="p-8 border-b border-gray-100 flex justify-between items-start">
           <div>
-            <h2 className="text-xl font-bold brand-blue mb-1">{task.service_type}</h2>
+            <h2 className="text-xl font-bold text-[#2E3192] mb-1">{task.service_type}</h2>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono font-bold text-[#2E3192] px-1.5 py-0.5 bg-blue-50 rounded">
                 #{task.id.slice(0, 8)}
@@ -411,13 +601,16 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
               <span className="text-gray-500">Overall Progress</span>
               <span className="text-[#2E3192]">{pct}%</span>
             </div>
-            <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+            <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
               <div
-                className="bg-[#2E3192] h-full rounded-full transition-all duration-1000"
+                className="bg-gradient-to-r from-[#2E3192] to-blue-500 h-full rounded-full transition-all duration-1000"
                 style={{ width: `${pct}%` }}
               />
             </div>
           </div>
+
+          {/* Always show timeline for non-draft, non-submitted tasks */}
+          {task.status !== TaskStatus.DRAFT && task.status !== TaskStatus.SUBMITTED && renderTimelineSection()}
 
           {/* Status-specific section */}
           {loading ? (
@@ -437,6 +630,23 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
           </button>
         </div>
       </div>
+
+      {/* Payment Flow Modal */}
+      {showPaymentFlow && invoice && (
+        <PaymentFlowModal
+          invoice={{ id: invoice.id, task_id: task.id, amount: invoice.amount }}
+          onClose={() => setShowPaymentFlow(false)}
+          onComplete={() => { setShowPaymentFlow(false); onClose(); }}
+        />
+      )}
+
+      {/* Decline Reason Modal */}
+      {showDecline && (
+        <DeclineReasonModal
+          task={task}
+          onClose={() => setShowDecline(false)}
+        />
+      )}
     </div>
   );
 };

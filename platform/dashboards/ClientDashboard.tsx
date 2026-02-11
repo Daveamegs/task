@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { TaskStatus } from "../../types";
+import { Link } from "react-router-dom";
+import { TaskStatus, StatusHistoryEntry } from "../../types";
 import TaskForm from "../components/TaskForm";
 import TaskDetailModal from "../components/TaskDetailModal";
+import StatusHistoryTimeline from "../components/StatusHistoryTimeline";
 import { supabase } from "../../lib/supabase";
 import {
   Chart as ChartJS,
@@ -78,39 +80,28 @@ const getActionText = (status: TaskStatus): string => {
   }
 };
 
-// Static alerts for demo
-const alerts = [
-  {
-    title: "Task Milestone Reached",
-    description: "Your task is progressing on schedule.",
-    iconBg: "bg-green-50",
-    iconColor: "text-green-500",
-    icon: "\u2713",
-    important: true,
-  },
-  {
-    title: "New Invoice Issued",
-    description: "An invoice is ready for your review.",
-    iconBg: "bg-blue-50",
-    iconColor: "text-[#2E3192]",
-    icon: "\u2709",
-    important: true,
-  },
-  {
-    title: "Agent Assigned",
-    description: "An agent has been assigned to your request.",
-    iconBg: "bg-purple-50",
-    iconColor: "text-purple-600",
-    icon: "\u263A",
-    important: false,
-  },
-];
+// Notification config per task status
+const notifConfig: Record<string, { title: string; icon: string; iconBg: string; iconColor: string; actionRequired: boolean }> = {
+  [TaskStatus.SUBMITTED]: { title: "Task Submitted", icon: "\u2709", iconBg: "bg-gray-50", iconColor: "text-gray-500", actionRequired: false },
+  [TaskStatus.PENDING_INVOICE]: { title: "Under Review", icon: "\uD83D\uDD0D", iconBg: "bg-yellow-50", iconColor: "text-yellow-600", actionRequired: false },
+  [TaskStatus.INVOICED]: { title: "Invoice Ready", icon: "\uD83D\uDCB3", iconBg: "bg-orange-50", iconColor: "text-orange-500", actionRequired: true },
+  [TaskStatus.PAYMENT_PENDING]: { title: "Payment Awaited", icon: "\uD83D\uDCB0", iconBg: "bg-purple-50", iconColor: "text-purple-600", actionRequired: true },
+  [TaskStatus.PAID]: { title: "Payment Confirmed", icon: "\u2713", iconBg: "bg-green-50", iconColor: "text-green-500", actionRequired: false },
+  [TaskStatus.ASSIGNED]: { title: "Agent Assigned", icon: "\uD83D\uDC64", iconBg: "bg-blue-50", iconColor: "text-blue-500", actionRequired: false },
+  [TaskStatus.IN_PROGRESS]: { title: "Task In Progress", icon: "\u2699", iconBg: "bg-blue-50", iconColor: "text-blue-700", actionRequired: false },
+  [TaskStatus.AWAITING_REPORT]: { title: "Report Pending", icon: "\uD83D\uDCC4", iconBg: "bg-indigo-50", iconColor: "text-indigo-600", actionRequired: false },
+  [TaskStatus.COMPLETED]: { title: "Task Completed", icon: "\uD83C\uDFC6", iconBg: "bg-green-50", iconColor: "text-green-600", actionRequired: false },
+  [TaskStatus.CLOSED]: { title: "Task Closed", icon: "\uD83D\uDD12", iconBg: "bg-gray-50", iconColor: "text-gray-500", actionRequired: false },
+};
 
 const ClientDashboard: React.FC = () => {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Task history for timelines
+  const [taskHistory, setTaskHistory] = useState<Record<string, StatusHistoryEntry[]>>({});
 
   // Filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -140,6 +131,25 @@ const ClientDashboard: React.FC = () => {
       console.error("Error loading tasks:", error.message);
     } else {
       setTasks(data || []);
+
+      // Fetch status history for timelines
+      const taskIds = (data || []).map((t: any) => t.id);
+      if (taskIds.length > 0) {
+        const { data: historyData } = await supabase
+          .from("task_status_history")
+          .select("id, task_id, status, changed_by, note, created_at")
+          .in("task_id", taskIds)
+          .order("created_at", { ascending: true });
+
+        if (historyData) {
+          const grouped: Record<string, StatusHistoryEntry[]> = {};
+          historyData.forEach((h: any) => {
+            if (!grouped[h.task_id]) grouped[h.task_id] = [];
+            grouped[h.task_id].push(h);
+          });
+          setTaskHistory(grouped);
+        }
+      }
     }
 
     setLoading(false);
@@ -233,6 +243,30 @@ const ClientDashboard: React.FC = () => {
     };
   }, [tasks]);
 
+  // Real notifications derived from tasks
+  const recentAlerts = useMemo(() => {
+    return tasks
+      .filter((t) => t.status !== TaskStatus.DRAFT)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 5)
+      .map((t) => {
+        const config = notifConfig[t.status] || { title: t.status, icon: "\uD83D\uDD14", iconBg: "bg-gray-50", iconColor: "text-gray-500", actionRequired: false };
+        return {
+          taskId: t.id,
+          title: config.title,
+          description: `${t.service_type} — ${t.location}`,
+          iconBg: config.iconBg,
+          iconColor: config.iconColor,
+          icon: config.icon,
+          actionRequired: config.actionRequired,
+        };
+      });
+  }, [tasks]);
+
+  const actionCount = useMemo(() =>
+    tasks.filter((t) => t.status === TaskStatus.INVOICED || t.status === TaskStatus.PAYMENT_PENDING).length
+  , [tasks]);
+
   const progress = (status: TaskStatus) => statusProgress[status] || 0;
   const style = (status: TaskStatus) => statusStyle[status] || statusStyle[TaskStatus.DRAFT];
 
@@ -306,11 +340,24 @@ const ClientDashboard: React.FC = () => {
         {/* Recent Alerts */}
         <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-sm font-bold brand-blue">Recent Alerts</h3>
-            <span className="text-[10px] font-bold text-[#2E3192] hover:underline cursor-pointer">View All</span>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold brand-blue">Recent Alerts</h3>
+              {actionCount > 0 && (
+                <span className="w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {actionCount}
+                </span>
+              )}
+            </div>
+            <Link to="/app/notifications" className="text-[10px] font-bold text-[#2E3192] hover:underline">View All</Link>
           </div>
-          <div className="space-y-4 flex-1">
-            {alerts.map((notif, i) => (
+          <div className="space-y-3 flex-1">
+            {recentAlerts.length === 0 && (
+              <div className="text-center py-6 text-gray-400">
+                <p className="text-2xl mb-1">{"\uD83D\uDD14"}</p>
+                <p className="text-xs font-bold">No notifications yet</p>
+              </div>
+            )}
+            {recentAlerts.map((notif, i) => (
               <div key={i} className="flex gap-3 items-start p-3 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer">
                 <div className={`w-8 h-8 rounded-lg ${notif.iconBg} ${notif.iconColor} flex items-center justify-center text-xs font-bold shrink-0`}>
                   {notif.icon}
@@ -318,7 +365,7 @@ const ClientDashboard: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start">
                     <p className="text-xs font-bold text-gray-900 truncate">{notif.title}</p>
-                    {notif.important && <span className="w-1.5 h-1.5 bg-green-500 rounded-full shrink-0" />}
+                    {notif.actionRequired && <span className="w-2 h-2 bg-orange-400 rounded-full shrink-0 animate-pulse" />}
                   </div>
                   <p className="text-[10px] text-gray-500 truncate mt-0.5">{notif.description}</p>
                 </div>
@@ -494,6 +541,13 @@ const ClientDashboard: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Status Timeline */}
+                  {taskHistory[task.id] && taskHistory[task.id].length > 0 && (
+                    <div className="px-5 pt-3 bg-white border-b border-gray-50">
+                      <StatusHistoryTimeline steps={taskHistory[task.id]} compact />
+                    </div>
+                  )}
+
                   {/* Status Info */}
                   <div className="p-5 flex-1 bg-white">
                     <h5 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
@@ -534,9 +588,9 @@ const ClientDashboard: React.FC = () => {
 
         {/* Footer link */}
         <div className="p-6 text-center border-t border-gray-50">
-          <span className="text-sm font-bold text-[#2E3192] hover:underline cursor-pointer">
+          <Link to="/app/tasks" className="text-sm font-bold text-[#2E3192] hover:underline">
             View All Operations
-          </span>
+          </Link>
         </div>
       </div>
     </div>

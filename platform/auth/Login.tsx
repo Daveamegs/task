@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 
-const Login: React.FC<{ onLogin: (role: string) => void }> = ({ onLogin }) => {
+const Login: React.FC<{ onLogin: (role: string, userId?: string) => void }> = ({ onLogin }) => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,7 +41,7 @@ const Login: React.FC<{ onLogin: (role: string) => void }> = ({ onLogin }) => {
       return;
     }
 
-    onLogin(profile.role);
+    onLogin(profile.role, data.user.id);
     navigate("/app");
   };
 

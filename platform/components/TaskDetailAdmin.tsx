@@ -1,0 +1,560 @@
+import React, { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import StatusBadge from "./StatusBadge";
+
+interface TaskInfo {
+  id: string;
+  service_type: string;
+  location: string;
+  instructions: string;
+  status: string;
+  created_at: string;
+  client?: { full_name: string; email: string } | null;
+  agent?: { full_name: string } | null;
+}
+
+interface TaskNoteRow {
+  id: string;
+  content: string;
+  created_at: string;
+  profiles: { full_name: string } | null;
+}
+
+interface Props {
+  task: TaskInfo;
+  onClose: () => void;
+  onStatusChange?: () => void;
+  readOnly?: boolean;
+}
+
+const statusTimeline = [
+  "Submitted",
+  "Pending Invoice",
+  "Invoiced",
+  "Payment Pending",
+  "Paid",
+  "Assigned",
+  "In Progress",
+  "Awaiting Report",
+  "Completed",
+];
+
+const TaskDetailAdmin: React.FC<Props> = ({
+  task,
+  onClose,
+  onStatusChange,
+  readOnly = false,
+}) => {
+  const [notes, setNotes] = useState<TaskNoteRow[]>([]);
+  const [newNote, setNewNote] = useState("");
+  const [addingNote, setAddingNote] = useState(false);
+  const [payment, setPayment] = useState<any>(null);
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showDeclineModal, setShowDeclineModal] = useState(false);
+  const [newStatus, setNewStatus] = useState(task.status);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [declining, setDeclining] = useState(false);
+
+  useEffect(() => {
+    // Load notes
+    supabase
+      .from("task_notes")
+      .select("id, content, created_at, profiles:user_id ( full_name )")
+      .eq("task_id", task.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setNotes((data as any) || []));
+
+    // Load payment proof if relevant
+    if (
+      ["Paid", "Payment Pending", "Assigned", "In Progress"].includes(
+        task.status
+      )
+    ) {
+      supabase
+        .from("payments")
+        .select("id, amount, method, status, proof_url, created_at")
+        .eq("invoice_id", task.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .then(({ data }) => {
+          if (data && data.length > 0) setPayment(data[0]);
+        });
+    }
+  }, [task.id, task.status]);
+
+  const addNote = async () => {
+    if (!newNote.trim()) return;
+    setAddingNote(true);
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const { error } = await supabase.from("task_notes").insert({
+      task_id: task.id,
+      user_id: user?.id,
+      content: newNote.trim(),
+    });
+
+    if (!error) {
+      const { data } = await supabase
+        .from("task_notes")
+        .select("id, content, created_at, profiles:user_id ( full_name )")
+        .eq("task_id", task.id)
+        .order("created_at", { ascending: false });
+      setNotes((data as any) || []);
+      setNewNote("");
+    }
+    setAddingNote(false);
+  };
+
+  const updateStatus = async () => {
+    setUpdatingStatus(true);
+    const { error } = await supabase
+      .from("tasks")
+      .update({ status: newStatus })
+      .eq("id", task.id);
+    if (error) alert("Failed: " + error.message);
+    else {
+      setShowStatusModal(false);
+      onStatusChange?.();
+    }
+    setUpdatingStatus(false);
+  };
+
+  const declineTask = async () => {
+    setDeclining(true);
+    const { error } = await supabase
+      .from("tasks")
+      .update({ status: "Closed" })
+      .eq("id", task.id);
+    if (error) alert("Failed: " + error.message);
+    else {
+      setShowDeclineModal(false);
+      onStatusChange?.();
+    }
+    setDeclining(false);
+  };
+
+  const confirmPayment = async () => {
+    if (!payment) return;
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    await supabase
+      .from("payments")
+      .update({
+        status: "verified",
+        confirmed_by: user?.id,
+        confirmed_at: new Date().toISOString(),
+      })
+      .eq("id", payment.id);
+
+    await supabase
+      .from("tasks")
+      .update({ status: "Paid" })
+      .eq("id", task.id);
+
+    onStatusChange?.();
+  };
+
+  const flagPayment = async () => {
+    if (!payment) return;
+    await supabase
+      .from("payments")
+      .update({ status: "rejected" })
+      .eq("id", payment.id);
+    onStatusChange?.();
+  };
+
+  const currentIdx = statusTimeline.indexOf(task.status);
+
+  const timeAgo = (dateStr: string) => {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        {/* Header */}
+        <div className="p-6 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-10">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-[#2E3192] hover:text-white transition-colors"
+            >
+              &larr;
+            </button>
+            <div>
+              <h2
+                className="text-lg font-bold"
+                style={{ color: "#2E3192" }}
+              >
+                {task.service_type}
+              </h2>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-bold text-[#2E3192] px-1.5 py-0.5 bg-blue-50 rounded">
+                  #{task.id.slice(0, 8)}
+                </span>
+                <StatusBadge status={task.status} />
+              </div>
+            </div>
+          </div>
+          {!readOnly && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowStatusModal(true)}
+                className="px-4 py-2 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90"
+              >
+                Update Status
+              </button>
+              <button
+                onClick={() => setShowDeclineModal(true)}
+                className="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold hover:bg-red-100"
+              >
+                Decline
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Body: Two columns */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-0">
+            {/* Main Content - 2/3 */}
+            <div className="lg:col-span-2 p-6 space-y-6 border-r border-gray-100">
+              {/* Details Grid */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">
+                    Location
+                  </p>
+                  <p className="text-sm font-bold text-gray-800">
+                    {task.location}
+                  </p>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">
+                    Created
+                  </p>
+                  <p className="text-sm font-bold text-gray-800">
+                    {new Date(task.created_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">
+                    Agent
+                  </p>
+                  <p className="text-sm font-bold text-gray-800">
+                    {task.agent?.full_name || "Not assigned"}
+                  </p>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">
+                    Status
+                  </p>
+                  <p className="text-sm font-bold text-gray-800">
+                    {task.status}
+                  </p>
+                </div>
+              </div>
+
+              {task.instructions && (
+                <div>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">
+                    Instructions
+                  </p>
+                  <p className="text-sm text-gray-600 bg-gray-50 p-4 rounded-xl leading-relaxed">
+                    {task.instructions}
+                  </p>
+                </div>
+              )}
+
+              {/* Progress Timeline */}
+              <div>
+                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">
+                  Progress Timeline
+                </h4>
+                <div className="space-y-0">
+                  {statusTimeline.map((step, i) => {
+                    const done = i < currentIdx;
+                    const active = i === currentIdx;
+                    return (
+                      <div key={step} className="flex items-start gap-3">
+                        <div className="flex flex-col items-center">
+                          <div
+                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                              active
+                                ? "bg-[#2E3192] text-white ring-4 ring-blue-100"
+                                : done
+                                ? "bg-green-500 text-white"
+                                : "bg-gray-100 text-gray-400"
+                            }`}
+                          >
+                            {done ? "\u2713" : i + 1}
+                          </div>
+                          {i < statusTimeline.length - 1 && (
+                            <div
+                              className={`w-0.5 h-6 ${
+                                done
+                                  ? "bg-green-300"
+                                  : active
+                                  ? "bg-blue-200"
+                                  : "bg-gray-100"
+                              }`}
+                            />
+                          )}
+                        </div>
+                        <div className="pt-0.5 pb-2">
+                          <p
+                            className={`text-xs font-bold ${
+                              active
+                                ? "text-[#2E3192]"
+                                : done
+                                ? "text-gray-700"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            {step}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Payment Verification */}
+              {payment && (
+                <div>
+                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+                    Payment Verification
+                  </h4>
+                  <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-500">Amount</span>
+                      <span className="font-bold">
+                        &#8358;{payment.amount?.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-500">Method</span>
+                      <span className="font-bold">
+                        {payment.method || "N/A"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-500">Status</span>
+                      <StatusBadge status={payment.status} />
+                    </div>
+                    {payment.proof_url && (
+                      <div>
+                        <p className="text-xs text-gray-500 mb-2">
+                          Proof of Payment:
+                        </p>
+                        <img
+                          src={payment.proof_url}
+                          alt="Payment proof"
+                          className="rounded-lg border max-h-48 object-contain"
+                        />
+                      </div>
+                    )}
+                    {payment.status === "pending" && !readOnly && (
+                      <div className="flex gap-2 pt-2">
+                        <button
+                          onClick={confirmPayment}
+                          className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700"
+                        >
+                          Confirm Payment
+                        </button>
+                        <button
+                          onClick={flagPayment}
+                          className="flex-1 px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold hover:bg-red-100"
+                        >
+                          Flag Payment
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar - 1/3 */}
+            <div className="p-6 space-y-6 bg-gray-50/30">
+              {/* Client Profile */}
+              <div>
+                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+                  Client Profile
+                </h4>
+                <div className="bg-white rounded-xl p-4 border border-gray-100 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center font-bold"
+                      style={{ color: "#2E3192" }}
+                    >
+                      {(task.client?.full_name || "U")[0]}
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-gray-900">
+                        {task.client?.full_name || "Unknown"}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {task.client?.email || ""}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Internal Notes */}
+              <div>
+                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+                  Internal Notes ({notes.length})
+                </h4>
+                <div className="space-y-2 max-h-60 overflow-y-auto mb-3">
+                  {notes.length === 0 && (
+                    <p className="text-xs text-gray-400 text-center py-4">
+                      No notes yet.
+                    </p>
+                  )}
+                  {notes.map((note) => (
+                    <div
+                      key={note.id}
+                      className="bg-white rounded-lg p-3 border border-gray-100"
+                    >
+                      <p className="text-xs text-gray-700">
+                        {note.content}
+                      </p>
+                      <div className="flex justify-between mt-2">
+                        <span className="text-[10px] text-gray-400 font-bold">
+                          {note.profiles?.full_name || "Admin"}
+                        </span>
+                        <span className="text-[10px] text-gray-400">
+                          {timeAgo(note.created_at)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {!readOnly && (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="Add a note..."
+                      className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#2E3192]"
+                      onKeyDown={(e) => e.key === "Enter" && addNote()}
+                    />
+                    <button
+                      onClick={addNote}
+                      disabled={addingNote || !newNote.trim()}
+                      className="px-3 py-2 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-40"
+                    >
+                      {addingNote ? "..." : "Add"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-6 py-2.5 font-bold text-gray-500 hover:text-gray-700 transition-colors text-sm"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+
+      {/* Status Update Modal */}
+      {showStatusModal && (
+        <div className="fixed inset-0 bg-black/40 z-[200] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div className="p-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">
+                Update Task Status
+              </h3>
+              <select
+                value={newStatus}
+                onChange={(e) => setNewStatus(e.target.value)}
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:border-[#2E3192]"
+              >
+                {statusTimeline.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+            <div className="p-4 border-t border-gray-100 flex justify-end gap-3">
+              <button
+                onClick={() => setShowStatusModal(false)}
+                className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={updateStatus}
+                disabled={updatingStatus}
+                className="px-5 py-2.5 bg-[#2E3192] text-white rounded-xl text-sm font-bold hover:opacity-90 disabled:opacity-50"
+              >
+                {updatingStatus ? "Updating..." : "Update"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Decline Modal */}
+      {showDeclineModal && (
+        <div className="fixed inset-0 bg-black/40 z-[200] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div className="p-6">
+              <h3 className="text-lg font-bold text-red-600 mb-2">
+                Decline Task Request
+              </h3>
+              <p className="text-sm text-gray-600">
+                This will close the task and notify the client. This action
+                cannot be undone.
+              </p>
+            </div>
+            <div className="p-4 border-t border-gray-100 flex justify-end gap-3">
+              <button
+                onClick={() => setShowDeclineModal(false)}
+                className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={declineTask}
+                disabled={declining}
+                className="px-5 py-2.5 bg-red-600 text-white rounded-xl text-sm font-bold hover:bg-red-700 disabled:opacity-50"
+              >
+                {declining ? "Declining..." : "Decline & Close"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TaskDetailAdmin;
