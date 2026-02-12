@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 
 interface Props {
   invoiceId: string;
@@ -8,13 +8,13 @@ interface Props {
 
 interface PaymentDetail {
   id: string;
-  amount: number;
-  method: string;
+  invoice_id: string;
   status: string;
-  reference: string | null;
   proof_url: string | null;
+  confirmed_by: string | null;
   confirmed_at: string | null;
   created_at: string;
+  invoiceAmount?: number;
 }
 
 const PaymentDetailsModal: React.FC<Props> = ({ invoiceId, onClose }) => {
@@ -26,14 +26,22 @@ const PaymentDetailsModal: React.FC<Props> = ({ invoiceId, onClose }) => {
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("payments")
         .select("*")
         .eq("invoice_id", invoiceId)
         .order("created_at", { ascending: false })
         .limit(1)
         .single();
-      if (data) setPayment(data);
+
+      if (data) {
+        const { data: inv } = await supabaseAdmin
+          .from("invoices")
+          .select("amount")
+          .eq("id", invoiceId)
+          .single();
+        setPayment({ ...data, invoiceAmount: inv?.amount });
+      }
       setLoading(false);
     };
     load();
@@ -88,14 +96,10 @@ const PaymentDetailsModal: React.FC<Props> = ({ invoiceId, onClose }) => {
               {/* Transaction Summary */}
               <div className="bg-gray-50 rounded-xl p-5 space-y-3">
                 <p className="text-xs font-bold text-gray-400 uppercase mb-2">Transaction Summary</p>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Amount Paid</span>
-                  <span className="font-bold text-gray-900">{formatCurrency(payment.amount)}</span>
-                </div>
-                {payment.reference && (
+                {payment.invoiceAmount != null && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Reference ID</span>
-                    <span className="font-mono font-bold text-gray-900">{payment.reference}</span>
+                    <span className="text-gray-500">Amount Paid</span>
+                    <span className="font-bold text-gray-900">{formatCurrency(payment.invoiceAmount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm">
@@ -108,9 +112,7 @@ const PaymentDetailsModal: React.FC<Props> = ({ invoiceId, onClose }) => {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Method</span>
-                  <span className="font-bold text-gray-900">
-                    {payment.method === "bank_transfer" ? "Bank Transfer" : payment.method}
-                  </span>
+                  <span className="font-bold text-gray-900">Bank Transfer</span>
                 </div>
                 {payment.confirmed_at && (
                   <div className="flex justify-between text-sm">

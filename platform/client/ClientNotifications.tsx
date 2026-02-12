@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 import Pagination from "../components/Pagination";
 
@@ -34,7 +34,7 @@ const ClientNotifications: React.FC = () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { data } = await supabase
+    const { data } = await supabaseAdmin
       .from("client_notifications")
       .select("id, title, message, type, is_read, created_at, task_id")
       .eq("user_id", user.id)
@@ -93,7 +93,7 @@ const ClientNotifications: React.FC = () => {
   };
 
   const markAsRead = async (ids: string[]) => {
-    await supabase
+    await supabaseAdmin
       .from("client_notifications")
       .update({ is_read: true })
       .in("id", ids);
@@ -111,7 +111,7 @@ const ClientNotifications: React.FC = () => {
 
   const deleteSelected = async () => {
     const ids = Array.from(selectedIds);
-    await supabase.from("client_notifications").delete().in("id", ids);
+    await supabaseAdmin.from("client_notifications").delete().in("id", ids);
     setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
     setSelectedIds(new Set());
   };

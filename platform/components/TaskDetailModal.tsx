@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { TaskStatus } from "../../types";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import PaymentFlowModal from "./PaymentFlowModal";
 import DeclineReasonModal from "./DeclineReasonModal";
 
@@ -85,7 +85,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
 
       // Fetch invoice for relevant statuses
       if ([TaskStatus.INVOICED, TaskStatus.PENDING_INVOICE, TaskStatus.PAYMENT_PENDING, TaskStatus.PAID].includes(task.status as TaskStatus)) {
-        const { data } = await supabase
+        const { data } = await supabaseAdmin
           .from("invoices")
           .select("id, amount, status, issued_at, admin_note")
           .eq("task_id", task.id)
@@ -100,7 +100,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
 
       // Fetch report for completed/closed
       if (task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CLOSED) {
-        const { data } = await supabase
+        const { data } = await supabaseAdmin
           .from("reports")
           .select("id, content, file_urls, created_at")
           .eq("task_id", task.id)

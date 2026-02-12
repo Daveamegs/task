@@ -58,7 +58,7 @@ const AgentTasks: React.FC = () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("task_assignments")
       .select(`
         task_id,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 
 interface ReportRow {
   id: string;
@@ -20,7 +20,7 @@ const ClientReports: React.FC = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("reports")
         .select("id, task_id, content, file_urls, created_at, task:tasks!inner(service_type, location, status, client_id)")
         .eq("task.client_id", user.id)

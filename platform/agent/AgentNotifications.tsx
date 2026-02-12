@@ -253,14 +253,14 @@ const AgentNotifications: React.FC = () => {
                     className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-blue-50 hover:text-[#2E3192] transition-colors"
                     title={n.is_read ? "Mark unread" : "Mark read"}
                   >
-                    {n.is_read ? "&#9993;" : "&#9993;"}
+                    {n.is_read ? "\u25CB" : "\u25CF"}
                   </button>
                   <button
                     onClick={() => deleteOne(n.id)}
                     className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
                     title="Delete"
                   >
-                    &#128465;
+                    {"\u2715"}
                   </button>
                 </div>
               </div>

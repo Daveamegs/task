@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import ConfirmModal from "../components/ConfirmModal";
 
 interface Notification {
@@ -31,7 +31,7 @@ const AdminNotifications: React.FC = () => {
 
   const loadNotifications = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("notifications")
       .select("*")
       .eq("target_role", "admin")
@@ -48,7 +48,7 @@ const AdminNotifications: React.FC = () => {
   }, []);
 
   const toggleRead = async (id: string, currentRead: boolean) => {
-    await supabase
+    await supabaseAdmin
       .from("notifications")
       .update({ is_read: !currentRead })
       .eq("id", id);
@@ -58,7 +58,7 @@ const AdminNotifications: React.FC = () => {
   };
 
   const deleteNotification = async (id: string) => {
-    await supabase.from("notifications").delete().eq("id", id);
+    await supabaseAdmin.from("notifications").delete().eq("id", id);
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     setSelected((prev) => {
       const next = new Set(prev);
@@ -72,7 +72,7 @@ const AdminNotifications: React.FC = () => {
       .filter((n) => !n.is_read)
       .map((n) => n.id);
     if (unreadIds.length === 0) return;
-    await supabase
+    await supabaseAdmin
       .from("notifications")
       .update({ is_read: true })
       .in("id", unreadIds);
@@ -102,7 +102,7 @@ const AdminNotifications: React.FC = () => {
   const bulkMarkRead = async () => {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
-    await supabase
+    await supabaseAdmin
       .from("notifications")
       .update({ is_read: true })
       .in("id", ids);
@@ -115,7 +115,7 @@ const AdminNotifications: React.FC = () => {
   const bulkDelete = async () => {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
-    await supabase.from("notifications").delete().in("id", ids);
+    await supabaseAdmin.from("notifications").delete().in("id", ids);
     setNotifications((prev) => prev.filter((n) => !selected.has(n.id)));
     setSelected(new Set());
     setShowBulkDeleteConfirm(false);

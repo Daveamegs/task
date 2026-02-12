@@ -314,7 +314,7 @@ const ManagerDashboard: React.FC = () => {
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                   alert.is_critical ? "bg-red-100 text-red-600" : "bg-blue-50 text-[#2E3192]"
                 }`}>
-                  {alert.is_critical ? "!" : "&#128276;"}
+                  {alert.is_critical ? "!" : "\uD83D\uDD14"}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">

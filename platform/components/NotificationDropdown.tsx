@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { useNavigate } from "react-router-dom";
 import { UserRole } from "../../types";
 
@@ -32,19 +32,26 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
       const table =
         userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
 
-      const query =
-        userRole === UserRole.CLIENT
-          ? supabase
-              .from(table)
-              .select("id, title, message, type, is_read, created_at")
-              .eq("user_id", user.id)
-              .order("created_at", { ascending: false })
-              .limit(5)
-          : supabase
-              .from(table)
-              .select("id, title, description, type, is_read, created_at")
-              .order("created_at", { ascending: false })
-              .limit(5);
+      let query;
+      if (userRole === UserRole.CLIENT) {
+        query = supabaseAdmin
+          .from(table)
+          .select("id, title, message, type, is_read, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5);
+      } else {
+        const roleFilter =
+          userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN
+            ? "target_role.eq.admin,target_role.is.null"
+            : `target_role.eq.${userRole},target_role.is.null`;
+        query = supabaseAdmin
+          .from(table)
+          .select("id, title, description, type, is_read, created_at")
+          .or(roleFilter)
+          .order("created_at", { ascending: false })
+          .limit(5);
+      }
 
       const { data } = await query;
       if (data) {

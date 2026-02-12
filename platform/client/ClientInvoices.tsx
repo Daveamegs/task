@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import PaymentFlowModal from "../components/PaymentFlowModal";
 import PaymentDetailsModal from "../components/PaymentDetailsModal";
 
@@ -22,7 +22,7 @@ const ClientInvoices: React.FC = () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { data } = await supabase
+    const { data } = await supabaseAdmin
       .from("invoices")
       .select("id, task_id, amount, status, issued_at, task:tasks!inner(service_type, location, client_id)")
       .eq("task.client_id", user.id)

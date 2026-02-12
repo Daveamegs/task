@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 
 interface ManagerNotification {
@@ -37,7 +37,7 @@ const ManagerNotifications: React.FC = () => {
 
   const bulkMarkRead = async () => {
     const ids = Array.from(selectedIds);
-    await supabase.from("notifications").update({ is_read: true }).in("id", ids);
+    await supabaseAdmin.from("notifications").update({ is_read: true }).in("id", ids);
     setNotifications((prev) =>
       prev.map((n) => (selectedIds.has(n.id) ? { ...n, is_read: true } : n))
     );
@@ -47,7 +47,7 @@ const ManagerNotifications: React.FC = () => {
   const bulkDelete = async () => {
     const ids = Array.from(selectedIds);
     for (const id of ids) {
-      await supabase.from("notifications").delete().eq("id", id);
+      await supabaseAdmin.from("notifications").delete().eq("id", id);
     }
     setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
     setSelectedIds(new Set());
@@ -55,7 +55,7 @@ const ManagerNotifications: React.FC = () => {
 
   const loadNotifications = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("notifications")
       .select("*")
       .or("target_role.eq.Manager,target_role.is.null")
@@ -71,7 +71,7 @@ const ManagerNotifications: React.FC = () => {
   }, []);
 
   const markRead = async (id: string) => {
-    await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    await supabaseAdmin.from("notifications").update({ is_read: true }).eq("id", id);
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     );
@@ -80,12 +80,12 @@ const ManagerNotifications: React.FC = () => {
   const markAllRead = async () => {
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
     if (unreadIds.length === 0) return;
-    await supabase.from("notifications").update({ is_read: true }).in("id", unreadIds);
+    await supabaseAdmin.from("notifications").update({ is_read: true }).in("id", unreadIds);
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 
   const deleteNotification = async (id: string) => {
-    await supabase.from("notifications").delete().eq("id", id);
+    await supabaseAdmin.from("notifications").delete().eq("id", id);
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
