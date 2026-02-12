@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { supabase, supabaseAdmin } from "../../lib/supabase";
+import { supabase } from "../../lib/supabase";
 
 const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [serviceType, setServiceType] = useState("Property Visit");
@@ -37,7 +37,7 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     }
 
     // 2. Insert task
-    const { error } = await supabaseAdmin.from("tasks").insert({
+    const { error } = await supabase.from("tasks").insert({
       client_id: user.id,
       service_type: finalServiceType,
       location: state,
