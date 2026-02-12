@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoices - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="customer-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity justify-center lg:justify-start"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Platform</h1>
+            </a>
+
+                                    <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="customer-dashboard.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Dashboard</span>
+                </a>
+
+                <a href="customer-create-errand.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-plus-circle w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Create Task</span>
+                </a>
+
+                <a href="customer-tasks.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">View Tasks</span>
+                </a>
+
+                <a href="customer-invoices.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group justify-center lg:justify-start">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Invoices</span>
+                </a>
+
+                <a href="customer-errand-report.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-file-export w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Download Reports</span>
+                </a>
+
+                <a href="customer-profile.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-user-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Profile Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                    U</div>
+                <div>
+                    <p class="text-white text-sm font-bold">User</p>
+                    <p class="text-blue-200 text-xs">Client</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <h2 class="text-xl font-bold text-brand-blue">Billing & Invoices</h2>
+
+            <div class="flex items-center gap-6">
+
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand-green rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div
+                    class="bg-gradient-to-br from-brand-blue to-blue-900 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div class="relative z-10">
+                        <p class="text-blue-200 text-xs font-bold uppercase tracking-widest mb-1">Outstanding Balance
+                        </p>
+                        <h3 class="text-3xl font-black">₦25,000.00</h3>
+                        <p class="text-xs text-blue-200 mt-2">1 Invoice Pending</p>
+                    </div>
+                    <div
+                        class="absolute right-0 top-0 w-32 h-32 bg-white/10 rounded-full blur-2xl transform translate-x-10 -translate-y-10">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+                    <p class="text-gray-400 text-xs font-bold uppercase tracking-widest mb-1">Total Paid</p>
+                    <h3 class="text-3xl font-black text-gray-900">₦25,000.00</h3>
+                    <p class="text-xs text-green-500 font-bold mt-2">Lifetime Spend</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-6 border-b border-gray-50 bg-gray-50/30 flex items-center justify-between">
+                    <h3 class="font-bold text-gray-900">Invoice History</h3>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Sort:</span>
+                        <select
+                            class="text-xs font-bold text-gray-600 bg-transparent focus:outline-none cursor-pointer hover:text-brand-blue transition-colors">
+                            <option>Newest</option>
+                            <option>Amount</option>
+                            <option>Status</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr
+                                class="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-400 tracking-wider font-bold">
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Invoice #
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4">Service</th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Issued Date
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4">Due Date</th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Amount
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Status
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 text-sm">
+                            <!-- Invoice 1: Paid (Matches Task 99201) -->
+                            <tr class="hover:bg-blue-50/30 transition-colors">
+                                <td class="px-6 py-4 font-mono text-gray-500 font-bold">#INV-1001</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">Document Verification</td>
+                                <td class="px-6 py-4 text-gray-600">Oct 25, 2024</td>
+                                <td class="px-6 py-4 text-gray-600">Oct 25, 2024</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">₦15,000.00</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">Paid</span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="customer-payment-details.html"
+                                        class="text-brand-blue hover:text-brand-dark transition-colors text-xs font-bold">
+                                        <i class="fa-solid fa-file-invoice mr-1"></i> View Details
+                                    </a>
+                                </td>
+                            </tr>
+
+                            <!-- Invoice 2: Paid (Matches Task 99202) -->
+                            <tr class="hover:bg-blue-50/30 transition-colors">
+                                <td class="px-6 py-4 font-mono text-gray-500 font-bold">#INV-1002</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">Errand Fulfillment</td>
+                                <td class="px-6 py-4 text-gray-600">Oct 29, 2024</td>
+                                <td class="px-6 py-4 text-gray-600">Oct 29, 2024</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">₦10,000.00</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">Paid</span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="customer-payment-details.html"
+                                        class="text-brand-blue hover:text-brand-dark transition-colors text-xs font-bold">
+                                        <i class="fa-solid fa-file-invoice mr-1"></i> View Details
+                                    </a>
+                                </td>
+                            </tr>
+
+                            <!-- Invoice 3: Unpaid (Matches Task 99203) -->
+                            <tr class="hover:bg-blue-50/30 transition-colors bg-red-50/10">
+                                <td class="px-6 py-4 font-mono text-gray-500 font-bold">#INV-1003</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">Property Inspection</td>
+                                <td class="px-6 py-4 text-gray-600">Oct 30, 2024</td>
+                                <td class="px-6 py-4 text-gray-600">Nov 06, 2024</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">₦25,000.00</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-red-100 text-red-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide animate-pulse">Unpaid</span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="customer-payment.html"
+                                        class="bg-brand-blue text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm hover:opacity-90">
+                                        Pay Now
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State Check (Hidden for now as we have dummy data) -->
+                <!-- 
+                <div class="p-12 text-center text-gray-400">
+                    <i class="fa-solid fa-file-invoice text-4xl mb-4 text-gray-200"></i>
+                    <p class="text-sm">No other invoices found.</p>
+                </div>
+                -->
+            </div>
+
+        </div>
+    </div>
+
+</body>
+
+</html>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import AdminStatsCard from "../components/AdminStatsCard";
@@ -39,16 +39,30 @@ const PaymentManagement: React.FC = () => {
 
   const loadPayments = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("payments")
       .select(
-        `id, invoice_id, amount, method, status, proof_url, reference, created_at,
-        client:client_id ( full_name, email )`
+        `id, invoice_id, proof_url, confirmed_by, confirmed_at, status, created_at,
+        invoice:invoice_id ( amount, task:task_id ( client:client_id ( full_name, email ) ) )`
       )
       .order("created_at", { ascending: false });
 
     if (error) console.error(error);
-    setPayments(data || []);
+
+    // Map nested joins to flat PaymentRow structure
+    const rows: PaymentRow[] = (data || []).map((p: any) => ({
+      id: p.id,
+      invoice_id: p.invoice_id,
+      amount: p.invoice?.amount || 0,
+      method: "bank_transfer",
+      status: p.status,
+      proof_url: p.proof_url,
+      reference: null,
+      created_at: p.created_at,
+      client: p.invoice?.task?.client || null,
+    }));
+
+    setPayments(rows);
     setLoading(false);
   };
 
@@ -96,7 +110,8 @@ const PaymentManagement: React.FC = () => {
       data: { user },
     } = await supabase.auth.getUser();
 
-    await supabase
+    // 1. Update payment status to verified
+    await supabaseAdmin
       .from("payments")
       .update({
         status: "verified",
@@ -105,6 +120,53 @@ const PaymentManagement: React.FC = () => {
       })
       .eq("id", payment.id);
 
+    // 2. Look up invoice to get task_id
+    const { data: invoice } = await supabaseAdmin
+      .from("invoices")
+      .select("id, task_id")
+      .eq("id", payment.invoice_id)
+      .single();
+
+    if (invoice) {
+      // 3. Update invoice status to paid
+      await supabaseAdmin
+        .from("invoices")
+        .update({ status: "paid" })
+        .eq("id", invoice.id);
+
+      // 4. Update task status to Paid
+      await supabaseAdmin
+        .from("tasks")
+        .update({ status: "Paid" })
+        .eq("id", invoice.task_id);
+
+      // 5. Record status history
+      await supabaseAdmin.from("task_status_history").insert({
+        task_id: invoice.task_id,
+        status: "Paid",
+        changed_by: user?.id,
+        note: "Payment verified by admin",
+      });
+
+      // 6. Send client notification
+      const { data: task } = await supabaseAdmin
+        .from("tasks")
+        .select("client_id")
+        .eq("id", invoice.task_id)
+        .single();
+
+      if (task) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: task.client_id,
+          task_id: invoice.task_id,
+          title: "Payment Verified",
+          message: "Your payment has been verified. An agent will be assigned to your task shortly.",
+          type: "payment",
+          is_read: false,
+        });
+      }
+    }
+
     setViewPayment(null);
     setProcessing(false);
     loadPayments();
@@ -112,7 +174,7 @@ const PaymentManagement: React.FC = () => {
 
   const rejectPayment = async (payment: PaymentRow) => {
     setProcessing(true);
-    await supabase
+    await supabaseAdmin
       .from("payments")
       .update({ status: "rejected" })
       .eq("id", payment.id);
@@ -125,9 +187,9 @@ const PaymentManagement: React.FC = () => {
   const handleFlagPayment = async () => {
     if (!flagPayment || !flagReason) return;
     setProcessing(true);
-    await supabase
+    await supabaseAdmin
       .from("payments")
-      .update({ status: "rejected", reference: `FLAGGED: ${flagReason} - ${flagNotes}` })
+      .update({ status: "rejected" })
       .eq("id", flagPayment.id);
 
     setFlagPayment(null);

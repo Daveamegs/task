@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit User - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Errand Requests</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Directory</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-service-types.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-layer-group w-5"></i>
+                    <span class="font-medium">Service Types</span>
+                </a>
+
+                <a href="admin-target-states.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-map-location-dot w-5"></i>
+                    <span class="font-medium">State Coverage</span>
+                </a>
+                
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">Settings</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-users.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <div>
+                    <h2 class="text-xl font-bold text-brand-blue">Edit User Profile</h2>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest -mt-1">User ID: #USR-8829
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button
+                    class="bg-red-50 text-red-600 px-4 py-2 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors">
+                    Deactivate Account
+                </button>
+                <button
+                    class="bg-brand-blue hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-5xl mx-auto w-full">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Sidebar Stats -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 text-center">
+                        <div class="relative inline-block mb-4">
+                            <div
+                                class="w-24 h-24 rounded-full bg-purple-100 flex items-center justify-center text-purple-700 text-3xl font-black">
+                                NK
+                            </div>
+                            <div
+                                class="absolute bottom-0 right-0 w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center text-brand-blue border border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors">
+                                <i class="fa-solid fa-camera text-xs"></i>
+                            </div>
+                        </div>
+                        <h3 class="font-black text-gray-900 text-lg leading-tight">Naveen Kumar</h3>
+                        <p
+                            class="text-xs font-bold text-brand-blue uppercase bg-blue-50 px-3 py-1 rounded-full inline-block mt-2 tracking-widest">
+                            Client Account</p>
+
+                        <div class="mt-8 grid grid-cols-2 gap-4 divide-x divide-gray-50 border-t border-gray-50 pt-6">
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Total
+                                    Tasks</p>
+                                <p class="text-xl font-black text-gray-900">12</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Spent</p>
+                                <p class="text-xl font-black text-brand-green">₦145k</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="bg-brand-dark rounded-3xl p-6 text-white shadow-xl shadow-brand-dark/20 overflow-hidden relative group">
+                        <div
+                            class="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full -mr-8 -mt-8 transition-transform group-hover:scale-125">
+                        </div>
+                        <p class="text-[10px] font-bold text-blue-200 uppercase tracking-widest mb-4">Account Metadata
+                        </p>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-blue-200">Joined</span>
+                                <span class="font-bold">Oct 20, 2024</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-blue-200">Last Login</span>
+                                <span class="font-bold">2 hours ago</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-blue-200">Two-Factor</span>
+                                <span
+                                    class="px-2 py-0.5 bg-green-500 rounded text-[8px] font-bold uppercase">Enabled</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Form Area -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
+                        <form class="space-y-8">
+                            <h3 class="font-black text-gray-900 border-l-4 border-brand-green pl-3">Profile Settings
+                            </h3>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Full
+                                        Name</label>
+                                    <input type="text" value="Naveen Kumar"
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Email
+                                        Address</label>
+                                    <input type="email" value="naveen@stallioni.com"
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Phone
+                                        Number</label>
+                                    <input type="tel" value="+234 812 345 6789"
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label
+                                        class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Account
+                                        Role</label>
+                                    <select
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                        <option selected>Client</option>
+                                        <option>Agent</option>
+                                        <option>Manager</option>
+                                        <option>Admin</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label
+                                        class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Assigned
+                                        Region</label>
+                                    <select
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                        <option selected>Lagos State</option>
+                                        <option>Abuja (FCT)</option>
+                                        <option>Rivers State</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="pt-6 border-t border-gray-50">
+                                <h3 class="font-black text-gray-900 border-l-4 border-brand-green pl-3 mb-6">Permission
+                                    Controls</h3>
+                                <div class="grid grid-cols-1 gap-3">
+                                    <div
+                                        class="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                                        <div>
+                                            <p class="text-sm font-bold text-gray-900">Push Notifications</p>
+                                            <p class="text-[10px] text-gray-400">Allow user to receive real-time errand
+                                                updates.</p>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" checked class="sr-only peer">
+                                            <div
+                                                class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-blue">
+                                            </div>
+                                        </label>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                                        <div>
+                                            <p class="text-sm font-bold text-gray-900">Direct Messaging</p>
+                                            <p class="text-[10px] text-gray-400">Allow communication with agents during
+                                                errands.</p>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" checked class="sr-only peer">
+                                            <div
+                                                class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-blue">
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // User Database (Mirroring admin-users.html)
+            const usersDB = {
+                'USR-8829': { name: 'Naveen Kumar', email: 'naveen@stallioni.com', role: 'Client Account', phone: '+234 812 345 6789', tasks: 12, spent: '₦145k', initials: 'NK', bg: 'bg-purple-100', text: 'text-purple-700', joined: 'Oct 20, 2024' },
+                'USR-AG01': { name: 'Maxwell K.', email: 'maxwell@oneus.com', role: 'Agent Account', phone: '+234 700 123 4567', tasks: 45, spent: 'N/A', initials: 'MK', bg: 'bg-purple-100', text: 'text-purple-700', joined: 'Sep 15, 2024' },
+                'USR-ADM1': { name: 'Admin User', email: 'admin@oneus.com', role: 'System Admin', phone: '+234 800 000 0000', tasks: 0, spent: 'N/A', initials: 'AU', bg: 'bg-green-100', text: 'text-green-700', joined: 'Sep 12, 2024' },
+                'USR-AG02': { name: 'Sarah Johnson', email: 'sarah@oneus.com', role: 'Agent Account', phone: '+234 801 111 2222', tasks: 28, spent: 'N/A', initials: 'SJ', bg: 'bg-green-100', text: 'text-green-700', joined: 'Nov 05, 2024' },
+                'USR-CORP1': { name: 'Starlight Corp', email: 'admin@starlight.ng', role: 'Corporate Account', phone: '+234 909 888 7777', tasks: 156, spent: '₦4.5M', initials: 'SC', bg: 'bg-orange-100', text: 'text-orange-700', joined: 'Dec 01, 2024' },
+                'USR-ADM2': { name: 'David Smith', email: 'david@oneus.com', role: 'System Admin', phone: '+234 707 654 3210', tasks: 5, spent: 'N/A', initials: 'DS', bg: 'bg-gray-100', text: 'text-gray-700', joined: 'Aug 20, 2024' },
+                'USR-CORP2': { name: 'Global Logistics', email: 'ops@global.com', role: 'Corporate Account', phone: '+234 818 555 0000', tasks: 89, spent: '₦2.1M', initials: 'GL', bg: 'bg-blue-100', text: 'text-blue-700', joined: 'Jan 10, 2025' }
+            };
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const userId = urlParams.get('id') || 'USR-8829'; // Default to Naveen if no ID
+            const user = usersDB[userId];
+
+            if (user) {
+                // Header Details
+                document.querySelector('h2.text-xl').innerText = `Edit ${user.name}`;
+                document.querySelector('.uppercase.tracking-widest.-mt-1').innerText = `User ID: #${userId}`;
+
+                // Profile Card
+                const avatarDiv = document.querySelector('.w-24.h-24');
+                avatarDiv.className = `w-24 h-24 rounded-full ${user.bg} flex items-center justify-center ${user.text} text-3xl font-black`;
+                avatarDiv.innerText = user.initials;
+
+                document.querySelector('h3.text-lg').innerText = user.name;
+                document.querySelector('.bg-blue-50.px-3.py-1').innerText = user.role;
+
+                // Stats
+                const stats = document.querySelectorAll('.text-xl.font-black');
+                if (stats.length >= 2) {
+                    stats[0].innerText = user.tasks;
+                    stats[1].innerText = user.spent;
+                }
+
+                // Metadata
+                const metaValues = document.querySelectorAll('.space-y-4 .font-bold');
+                if (metaValues.length > 0) metaValues[0].innerText = user.joined;
+
+                // Form Fields
+                const inputs = document.querySelectorAll('input');
+                if (inputs.length >= 3) {
+                    inputs[0].value = user.name;
+                    inputs[1].value = user.email;
+                    inputs[2].value = user.phone;
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

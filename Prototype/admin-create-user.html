@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New User - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Task Management</span>
+                </a>
+
+                <a href="admin-invoices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                    <span class="font-medium">Invoices</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Management</span>
+                </a>
+
+                <a href="admin-roles.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-shield-halved w-5"></i>
+                    <span class="font-medium">Role Management</span>
+                </a>
+
+                <a href="admin-agents.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-user-tie w-5"></i>
+                    <span class="font-medium">Agent Management</span>
+                </a>
+
+                <a href="admin-reports.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span class="font-medium">Reports</span>
+                </a>
+
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">System Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-users.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <h2 class="text-xl font-bold text-brand-blue">Add New User</h2>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button class="px-4 py-2 text-gray-500 hover:text-gray-700 font-bold text-sm">Cancel</button>
+                <button
+                    class="bg-brand-blue hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors">
+                    Save User
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-4xl mx-auto w-full">
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
+                <form class="space-y-8">
+                    <!-- Profile Section -->
+                    <div class="flex flex-col md:flex-row gap-8 pb-8 border-b border-gray-50">
+                        <div
+                            class="w-32 h-32 rounded-3xl bg-gray-50 border-2 border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400 group hover:border-brand-blue hover:text-brand-blue cursor-pointer transition-all">
+                            <i class="fa-solid fa-camera text-2xl mb-2"></i>
+                            <span class="text-[10px] font-bold uppercase tracking-wider">Photo</span>
+                        </div>
+                        <div class="flex-1 space-y-4">
+                            <h3 class="font-bold text-gray-900 border-l-4 border-brand-green pl-3">Personal Information
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Full
+                                        Name</label>
+                                    <input type="text" placeholder="e.g. John Doe"
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Email
+                                        Address</label>
+                                    <input type="email" placeholder="john@example.com"
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Phone
+                                        Number</label>
+                                    <input type="tel" placeholder="+234 ..."
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Target
+                                        State</label>
+                                    <select
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                        <option value="">Select State</option>
+                                        <option>Lagos</option>
+                                        <option>Abuja (FCT)</option>
+                                        <option>Rivers</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Role & Security -->
+                    <div class="space-y-6">
+                        <h3 class="font-bold text-gray-900 border-l-4 border-brand-green pl-3">Account Security & Role
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Assign
+                                    Role</label>
+                                <div class="grid grid-cols-3 gap-3">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="role" value="client" class="peer hidden" checked>
+                                        <div
+                                            class="text-center p-3 rounded-xl border border-gray-100 bg-gray-50 peer-checked:bg-blue-50 peer-checked:border-brand-blue peer-checked:text-brand-blue transition-all">
+                                            <i class="fa-solid fa-user block text-lg mb-1"></i>
+                                            <span class="text-[10px] font-bold uppercase">Client</span>
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="role" value="agent" class="peer hidden">
+                                        <div
+                                            class="text-center p-3 rounded-xl border border-gray-100 bg-gray-50 peer-checked:bg-purple-50 peer-checked:border-purple-600 peer-checked:text-purple-600 transition-all">
+                                            <i class="fa-solid fa-user-tie block text-lg mb-1"></i>
+                                            <span class="text-[10px] font-bold uppercase">Agent</span>
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="role" value="admin" class="peer hidden">
+                                        <div
+                                            class="text-center p-3 rounded-xl border border-gray-100 bg-gray-50 peer-checked:bg-green-50 peer-checked:border-brand-green peer-checked:text-brand-green transition-all">
+                                            <i class="fa-solid fa-shield-halved block text-lg mb-1"></i>
+                                            <span class="text-[10px] font-bold uppercase">Admin</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Login
+                                    Password</label>
+                                <div class="relative">
+                                    <input type="password" placeholder="••••••••"
+                                        class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:border-brand-blue transition-all">
+                                    <button type="button"
+                                        class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand-blue transition-colors">
+                                        <i class="fa-solid fa-eye-slash"></i>
+                                    </button>
+                                </div>
+                                <p class="text-[10px] text-gray-400 mt-1 pl-1 italic">User will be required to change
+                                    password on first login.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Settings -->
+                    <div class="space-y-4 pt-4">
+                        <div
+                            class="flex items-center justify-between p-4 bg-blue-50/50 rounded-2xl border border-blue-100">
+                            <div>
+                                <p class="text-sm font-bold text-brand-blue">Account Activation</p>
+                                <p class="text-xs text-gray-500">Enable or disable user access to the platform.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div
+                                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-green">
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer Section -->
+            <div class="mt-8 flex items-center justify-center gap-8 text-gray-400">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-shield-check text-brand-green"></i>
+                    <span class="text-xs font-medium uppercase tracking-wider">Secure Data Entry</span>
+                </div>
+                <div class="w-px h-4 bg-gray-200"></div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-orange-400"></i>
+                    <span class="text-xs font-medium uppercase tracking-wider">Instant Account Creation</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

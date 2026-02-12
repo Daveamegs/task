@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment #TRX-8803 - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Errand Requests</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Directory</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-service-types.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-layer-group w-5"></i>
+                    <span class="font-medium">Service Types</span>
+                </a>
+
+                <a href="admin-target-states.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-map-location-dot w-5"></i>
+                    <span class="font-medium">State Coverage</span>
+                </a>
+                
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">Settings</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-payments.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                </a>
+                <h2 id="page_title" class="text-xl font-bold text-brand-blue">Payment Details #TRX-8803</h2>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const params = new URLSearchParams(window.location.search);
+                    const trxId = params.get('id');
+                    if (trxId) {
+                        document.title = `Payment #${trxId} - OneUs Admin`;
+                        document.getElementById('page_title').innerText = `Payment Details #${trxId}`;
+                    }
+                });
+            </script>
+
+            <div class="flex items-center gap-4">
+                <button
+                    class="px-4 py-2 text-xs font-bold text-white bg-brand-green rounded-lg shadow-lg shadow-green-900/10 hover:opacity-90 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-check"></i> Approve Payment
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-4xl mx-auto w-full">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Left: Payment Info -->
+                <div class="space-y-6">
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Transaction
+                                    Status</p>
+                                <span
+                                    class="bg-orange-100 text-orange-700 px-3 py-1 rounded-lg text-xs font-bold border border-orange-200 animate-pulse">Pending
+                                    Review</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Amount Paid
+                                </p>
+                                <p class="text-3xl font-black text-brand-blue">₦25,000.00</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4 border-t border-gray-50 pt-6">
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500">Payment Date</span>
+                                <span class="font-bold text-gray-900">Oct 30, 2024, 10:45 AM</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500">Method</span>
+                                <span class="font-bold text-gray-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-building-columns text-gray-400"></i> Direct Bank Transfer
+                                </span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500">Reference ID</span>
+                                <span class="font-mono font-bold text-brand-blue">ZEN-9988221</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Errand Link Card -->
+                    <div
+                        class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-brand-blue">
+                                <i class="fa-solid fa-clipboard-check text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-400 font-bold uppercase">Linked Errand</p>
+                                <p class="font-bold text-gray-900 text-sm">Property Inspection - #TSK-99203</p>
+                            </div>
+                        </div>
+                        <a href="admin-errand-details.html"
+                            class="text-brand-blue hover:text-brand-dark transition-colors">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right: Proof of Payment -->
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 flex flex-col">
+                    <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-file-invoice text-gray-400"></i> Proof of Payment
+                    </h3>
+
+                    <div
+                        class="flex-1 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center p-8 text-center group cursor-pointer hover:border-brand-blue transition-colors">
+                        <div
+                            class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-image text-3xl text-gray-300"></i>
+                        </div>
+                        <p class="text-sm font-bold text-gray-900 mb-1">Payment_Receipt_TRX8803.jpg</p>
+                        <p class="text-xs text-gray-400 mb-4">Uploaded on Oct 30, 2024</p>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-xs font-bold text-gray-600 rounded-lg hover:bg-gray-50 shadow-sm transition-colors">
+                            View Original File
+                        </button>
+                    </div>
+
+                    <div class="mt-6 p-4 bg-yellow-50 rounded-2xl border border-yellow-100">
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-circle-info text-yellow-600 mt-1"></i>
+                            <p class="text-xs text-yellow-700 leading-relaxed">
+                                Please verify the account name <strong>Naveen Kumar</strong> and reference
+                                <strong>ZEN-9988221</strong> on your bank statement before approving.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Client Info Row -->
+            <div class="mt-8 bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                            NK</div>
+                        <div>
+                            <p class="font-bold text-gray-900">Naveen Kumar</p>
+                            <p class="text-xs text-gray-400">naveen@stallioni.com • +234 801 234 5678</p>
+                        </div>
+                    </div>
+                    <a href="admin-users.html"
+                        class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+                        View Profile
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+
+</html>

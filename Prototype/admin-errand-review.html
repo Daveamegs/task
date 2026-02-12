@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Report - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar (Standard) -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity">
+                <img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Task Management</span>
+                </a>
+            </nav>
+        </div>
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-errands.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <h2 class="text-xl font-bold text-brand-blue">Review Agent Report</h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <span
+                    class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-[10px] font-bold uppercase tracking-wider">Awaiting
+                    Review</span>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-6xl mx-auto w-full">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                <!-- Submission Info -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 class="text-2xl font-black text-gray-900">Errand Fulfillment Report</h3>
+                                <p class="text-gray-500 text-sm">Submitted on Feb 04, 2024 at 15:45 PM</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Agent</p>
+                                <p class="font-bold text-gray-900">Sarah Johnson</p>
+                            </div>
+                        </div>
+
+                        <div class="prose prose-sm max-w-none text-gray-600 space-y-4">
+                            <p class="bg-gray-50 p-6 rounded-2xl border border-gray-100 italic">
+                                "The delivery has been completed successfully. The recipient was available at the
+                                specified location. Attached are the photos of the delivery confirmation receipt and the
+                                item as received."
+                            </p>
+                        </div>
+
+                        <div class="mt-8">
+                            <h4 class="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">Attached Proofs
+                            </h4>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                                <div
+                                    class="aspect-square bg-gray-100 rounded-2xl border border-gray-200 flex flex-col items-center justify-center text-gray-400 group cursor-pointer hover:bg-gray-50 transition-colors">
+                                    <i class="fa-solid fa-image text-2xl mb-2"></i>
+                                    <span class="text-[10px] font-bold">receipt_01.jpg</span>
+                                </div>
+                                <div
+                                    class="aspect-square bg-gray-100 rounded-2xl border border-gray-200 flex flex-col items-center justify-center text-gray-400 group cursor-pointer hover:bg-gray-50 transition-colors">
+                                    <i class="fa-solid fa-image text-2xl mb-2"></i>
+                                    <span class="text-[10px] font-bold">delivery_site.jpg</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions Sidebar -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">Review Assessment
+                        </h3>
+
+                        <div class="space-y-4">
+                            <button onclick="approveReport()"
+                                class="w-full py-4 bg-brand-green text-brand-dark rounded-2xl font-bold shadow-lg hover:shadow-xl transform active:scale-95 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check-circle"></i> Approve & Complete
+                            </button>
+
+                            <button onclick="requestCorrection()"
+                                class="w-full py-4 border-2 border-orange-200 text-orange-600 rounded-2xl font-bold hover:bg-orange-50 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-rotate-left"></i> Request Correction
+                            </button>
+
+                            <button onclick="rejectReport()"
+                                class="w-full py-4 text-red-500 font-bold hover:bg-red-50 rounded-2xl transition-all">
+                                Reject Submission
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-brand-blue p-6 rounded-3xl text-white shadow-lg overflow-hidden relative">
+                        <i class="fa-solid fa-circle-info absolute -right-4 -bottom-4 text-6xl opacity-10"></i>
+                        <h4 class="font-bold mb-2">Next Step</h4>
+                        <p class="text-xs text-blue-100 leading-relaxed">Approving this report will notify the client
+                            and officially close the task as **Completed**.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function approveReport() {
+            if (confirm('Are you sure you want to approve this report and complete the task?')) {
+                alert('Report approved. Task #TSK-006 is now marked as COMPLETED.');
+                window.location.href = 'admin-errands.html';
+            }
+        }
+
+        function requestCorrection() {
+            const reason = prompt('Please enter the correction feedback for the agent:');
+            if (reason) {
+                alert('Feedback sent to Sarah Johnson. Task status reverted to In Progress.');
+                window.location.href = 'admin-errands.html';
+            }
+        }
+
+        function rejectReport() {
+            if (confirm('Warning: Rejecting will mark the submission as invalid. Continue?')) {
+                window.location.href = 'admin-errands.html';
+            }
+        }
+    </script>
+</body>
+
+</html>

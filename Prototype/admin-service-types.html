@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Types - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Task Management</span>
+                </a>
+
+                <a href="admin-invoices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                    <span class="font-medium">Invoices</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Management</span>
+                </a>
+
+                <a href="admin-roles.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-shield-halved w-5"></i>
+                    <span class="font-medium">Role Management</span>
+                </a>
+
+                <a href="admin-agents.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-user-tie w-5"></i>
+                    <span class="font-medium">Agent Management</span>
+                </a>
+
+                <a href="admin-reports.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span class="font-medium">Reports</span>
+                </a>
+
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">System Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <h2 class="text-xl font-bold text-brand-blue">Service Types Management</h2>
+
+            <div class="flex items-center gap-6">
+                <a href="admin-create-service-type.html"
+                    class="bg-brand-blue hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors cursor-pointer inline-flex items-center">
+                    <i class="fa-solid fa-plus mr-2"></i> Add Service Type
+                </a>
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors outline-none">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <!-- Filters -->
+                <div
+                    class="p-6 border-b border-gray-50 flex flex-col sm:flex-row justify-between items-center bg-gray-50/30 gap-4">
+                    <div class="flex items-center gap-4">
+                        <span class="text-sm font-bold text-gray-600">Active Services</span>
+                        <div class="h-8 w-px bg-gray-200 hidden sm:block"></div>
+                        <select
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50 focus:outline-none cursor-pointer">
+                            <option>Sort By: A-Z</option>
+                            <option>Sort By: Status</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center bg-white border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-64">
+                        <i class="fa-solid fa-search text-gray-400 mr-2 text-xs"></i>
+                        <input type="text" placeholder="Search services..." class="text-xs w-full focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr
+                                class="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-400 tracking-wider font-bold">
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Service Name
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4">Description</th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Status
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 text-sm">
+                            <!-- JS Generated -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="p-4 border-t border-gray-50 flex justify-between items-center text-xs text-gray-500">
+                    <span id="showing-count">Showing 1-4 of 4 services</span>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-50"
+                            disabled>Previous</button>
+                        <button class="px-3 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-50"
+                            disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tableBody = document.querySelector('tbody');
+            const searchInput = document.querySelector('input[placeholder="Search services..."]');
+            const countLabel = document.getElementById('showing-count');
+
+            const services = [
+                {
+                    id: 'SVC-001',
+                    name: 'Property Visit',
+                    icon: 'fa-house-chimney',
+                    description: 'Physical inspection of properties',
+                    status: 'Active'
+                },
+                {
+                    id: 'SVC-002',
+                    name: 'Document Filing',
+                    icon: 'fa-file-contract',
+                    description: 'Filing and retrieval of official documents',
+                    status: 'Active'
+                },
+                {
+                    id: 'SVC-003',
+                    name: 'Event Representation',
+                    icon: 'fa-calendar-check',
+                    description: 'Attending events on client\'s behalf',
+                    status: 'Active'
+                },
+                {
+                    id: 'SVC-004',
+                    name: 'Errand Fulfillment',
+                    icon: 'fa-truck-fast',
+                    description: 'General errand running services',
+                    status: 'Active'
+                },
+                {
+                    id: 'SVC-005',
+                    name: 'Vehicle Registration',
+                    icon: 'fa-car',
+                    description: 'Assistance with vehicle papers and licensing',
+                    status: 'Active'
+                },
+                {
+                    id: 'SVC-006',
+                    name: 'Market Research',
+                    icon: 'fa-chart-line',
+                    description: 'Local market data collection and analysis',
+                    status: 'Active'
+                }
+            ];
+
+            const renderTable = (data) => {
+                tableBody.innerHTML = '';
+                data.forEach(service => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50/50 transition-colors';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                                    <i class="fa-solid ${service.icon}"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-gray-900">${service.name}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600">${service.description}</td>
+                        <td class="px-6 py-4">
+                            <span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">${service.status}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <button class="text-gray-400 hover:text-brand-blue transition-colors mr-2 text-xs" onclick="alert('Edit service: ${service.name}')">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button class="text-gray-400 hover:text-red-500 transition-colors text-xs" onclick="alert('Delete service: ${service.name}')">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                countLabel.innerText = `Showing 1-${data.length} of ${data.length} services`;
+            };
+
+            // Search
+            searchInput.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = services.filter(s =>
+                    s.name.toLowerCase().includes(term) ||
+                    s.description.toLowerCase().includes(term)
+                );
+                renderTable(filtered);
+            });
+
+            // Initial Filter
+            renderTable(services);
+        });
+    </script>
+
+</body>
+
+</html>

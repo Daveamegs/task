@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task #TSK-99283 - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Errand Requests</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Directory</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-service-types.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-layer-group w-5"></i>
+                    <span class="font-medium">Service Types</span>
+                </a>
+
+                <a href="admin-target-states.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-map-location-dot w-5"></i>
+                    <span class="font-medium">State Coverage</span>
+                </a>
+                
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">Settings</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-errands.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <h2 class="text-xl font-bold text-brand-blue">Task #TSK-99283</h2>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button
+                    class="px-4 py-2 text-xs font-bold text-red-500 bg-red-50 rounded-lg border border-red-100 hover:bg-red-100"
+                    onclick="showDeclineModal()">Decline
+                    Request</button>
+                <button onclick="showStatusModal()"
+                    class="px-4 py-2 text-xs font-bold text-white bg-brand-blue rounded-lg shadow-lg shadow-blue-900/10 hover:opacity-90">Update
+                    Status</button>
+            </div>
+        </header>
+
+        <!-- Status Update Modal -->
+        <div id="status_modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
+                <h3 class="text-xl font-bold text-brand-blue mb-4">Update Task Status</h3>
+                <p class="text-sm text-gray-500 mb-6">Change the global advancement of this errand.</p>
+
+                <div class="space-y-4 mb-6">
+                    <button
+                        onclick="updateGlobalStatus('Pending Review', 'bg-yellow-100 text-yellow-700 border-yellow-200')"
+                        class="w-full p-4 rounded-xl border border-gray-100 hover:bg-yellow-50 flex items-center gap-3 transition-colors text-left group">
+                        <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+                        <span class="text-sm font-bold text-gray-700 group-hover:text-yellow-700">Pending Review</span>
+                    </button>
+                    <button
+                        onclick="updateGlobalStatus('Payment Verifying', 'bg-orange-100 text-orange-700 border-orange-200')"
+                        class="w-full p-4 rounded-xl border border-gray-100 hover:bg-orange-50 flex items-center gap-3 transition-colors text-left group">
+                        <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                        <span class="text-sm font-bold text-gray-700 group-hover:text-orange-700">Payment
+                            Verifying</span>
+                    </button>
+                    <button onclick="updateGlobalStatus('In Progress', 'bg-blue-100 text-blue-700 border-blue-200')"
+                        class="w-full p-4 rounded-xl border border-gray-100 hover:bg-blue-50 flex items-center gap-3 transition-colors text-left group">
+                        <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                        <span class="text-sm font-bold text-gray-700 group-hover:text-blue-700">In Progress</span>
+                    </button>
+                    <button onclick="updateGlobalStatus('Completed', 'bg-green-100 text-green-700 border-green-200')"
+                        class="w-full p-4 rounded-xl border border-gray-100 hover:bg-green-50 flex items-center gap-3 transition-colors text-left group">
+                        <span class="w-2 h-2 rounded-full bg-green-400"></span>
+                        <span class="text-sm font-bold text-gray-700 group-hover:text-green-700">Completed</span>
+                    </button>
+                </div>
+
+                <button onclick="closeStatusModal()"
+                    class="w-full py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Cancel</button>
+            </div>
+        </div>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                <!-- Left Column: Details -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Task Details Card -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
+                        <div class="flex justify-between items-start mb-6">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-brand-blue text-2xl">
+                                    <i class="fa-solid fa-clipboard-check"></i>
+                                </div>
+                                <div>
+                                    <h1 class="text-xl font-bold text-gray-900">Document Verification</h1>
+                                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Submitted •
+                                        Oct 24, 2024</span>
+                                </div>
+                            </div>
+                            <!-- Status Tag -->
+                            <span id="global_status"
+                                class="bg-yellow-100 text-yellow-700 font-bold px-3 py-1 rounded-lg text-xs border border-yellow-200">
+                                Pending Review
+                            </span>
+                        </div>
+
+                        <div
+                            class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-gray-50 rounded-2xl border border-gray-100 text-sm">
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase mb-1">Target Location</p>
+                                <p class="font-bold text-gray-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-location-dot text-brand-blue"></i>
+                                    Civil Center, Victoria Island, Lagos
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase mb-1">Service Tier</p>
+                                <p class="font-bold text-gray-900">Standard Execution</p>
+                            </div>
+                            <div class="md:col-span-2 mt-4 pt-4 border-t border-gray-100">
+                                <p class="text-xs font-bold text-gray-400 uppercase mb-2">Assign Field Agent</p>
+                                <div class="flex gap-3">
+                                    <select id="agent_select"
+                                        class="flex-1 bg-white border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-brand-blue font-medium text-sm">
+                                        <option value="">Select an Agent...</option>
+                                        <option>Maxwell K. (Senior Field Agent)</option>
+                                        <option>Sarah J. (Junior Agent)</option>
+                                        <option>David O. (Regional Supervisor)</option>
+                                    </select>
+                                    <button onclick="assignAgent()"
+                                        class="px-6 py-3 bg-brand-blue text-white rounded-xl text-xs font-bold">Assign</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-2">Instructions</p>
+                            <p class="text-gray-700 text-sm leading-relaxed">
+                                Verify the authenticity of land title documents registered under Mr. Okoro. Check
+                                specifically for the stamp date on page 3. Please take clear photos of the holographic
+                                seal.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Payment Verification Card -->
+                    <div id="payment_card"
+                        class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 overflow-hidden relative">
+                        <div class="flex items-center gap-2 mb-6">
+                            <i class="fa-solid fa-receipt text-brand-blue"></i>
+                            <h3 class="font-bold text-gray-900">Payment Verification</h3>
+                        </div>
+
+                        <div id="payment_pending_ui" class="flex flex-col md:flex-row gap-6">
+                            <!-- Proof Thumbnail -->
+                            <div class="w-full md:w-32 h-40 bg-white border border-gray-200 rounded-xl flex items-center justify-center cursor-zoom-in group relative overflow-hidden"
+                                onclick="alert('Viewing Full Receipt...')">
+                                <i
+                                    class="fa-solid fa-image text-gray-200 text-3xl group-hover:scale-110 transition-transform"></i>
+                                <div
+                                    class="absolute inset-0 bg-brand-blue/0 group-hover:bg-brand-blue/5 transition-colors">
+                                </div>
+                            </div>
+
+                            <div class="flex-1 space-y-4">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-[10px] font-bold text-gray-400 uppercase">Method</p>
+                                        <p class="text-sm font-bold text-gray-700">Bank Transfer</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] font-bold text-gray-400 uppercase">Reference</p>
+                                        <p class="text-sm font-bold text-gray-700 font-mono">ZEN-9988221</p>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="bg-white p-3 rounded-lg border border-gray-100 flex justify-between items-center">
+                                    <span class="text-xs font-medium text-gray-500">Amount to Verify:</span>
+                                    <span class="text-lg font-black text-brand-blue">₦25,000.00</span>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button onclick="confirmPayment()"
+                                        class="flex-1 py-3 bg-brand-green text-white rounded-xl text-xs font-bold shadow-lg shadow-green-900/10 hover:opacity-90 transition-opacity">
+                                        <i class="fa-solid fa-check mr-2"></i>Confirm Payment
+                                    </button>
+                                    <button onclick="showFlagModal()"
+                                        class="px-4 py-3 bg-white text-red-500 border border-red-100 rounded-xl text-xs font-bold hover:bg-red-50 transition-colors">
+                                        Flag Issue
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Flagged State UI -->
+                        <div id="payment_flagged_ui" class="hidden animate-fade-in">
+                            <div class="bg-red-50 border border-red-100 rounded-2xl p-6 flex items-start gap-4">
+                                <div
+                                    class="w-10 h-10 bg-red-100 text-red-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-flag"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-bold text-red-800 text-sm">Payment Proof Flagged</p>
+                                    <p id="flag_display_reason" class="text-xs text-red-600 mt-1">Waiting for client to
+                                        re-upload clear receipt.</p>
+                                    <button onclick="resetPaymentUI()"
+                                        class="mt-3 text-[10px] font-bold text-red-700 uppercase hover:underline">Clear
+                                        Flag & Retry</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Confirmed State UI -->
+                        <div id="payment_confirmed_ui" class="hidden animate-fade-in">
+                            <div class="bg-green-50 border border-green-100 rounded-2xl p-6 flex items-center gap-4">
+                                <div
+                                    class="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-check-circle"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-green-800 text-sm">Payment Verified</p>
+                                    <p class="text-xs text-green-600 mt-1">Funds confirmed in Zenith Bank account on Oct
+                                        30, 2024.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Sidebar Widgets -->
+                <div class="space-y-6">
+                    <!-- Client Card -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Client Profile</h3>
+                        <div class="flex items-center space-x-4 mb-4">
+                            <div
+                                class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
+                                <img src="https://ui-avatars.com/api/?name=Naveen+K&background=2E3192&color=fff"
+                                    alt="Client">
+                            </div>
+                            <div>
+                                <p class="font-bold text-sm text-gray-900">Naveen Kumar</p>
+                                <p class="text-xs text-gray-500">naveen@stallioni.com</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-center my-4">
+                            <div class="bg-gray-50 p-2 rounded-lg">
+                                <span class="block text-lg font-bold text-brand-blue">12</span>
+                                <span class="text-[10px] text-gray-400 uppercase font-bold">Total Tasks</span>
+                            </div>
+                            <div class="bg-gray-50 p-2 rounded-lg">
+                                <span class="block text-lg font-bold text-brand-green">100%</span>
+                                <span class="text-[10px] text-gray-400 uppercase font-bold">Pay Rate</span>
+                            </div>
+                        </div>
+                        <button
+                            class="w-full border border-gray-200 rounded-xl py-2 text-xs font-bold text-gray-600 hover:bg-gray-50 hover:text-brand-blue transition-colors">View
+                            Full Profile</button>
+                    </div>
+
+                    <!-- Notes Widget -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Internal Notes</h3>
+                        <div id="notes_list" class="space-y-3 mb-4 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
+                            <div
+                                class="text-xs bg-yellow-50 border border-yellow-100 p-3 rounded-xl text-gray-600 animate-fade-in">
+                                <span class="font-bold block text-gray-900 mb-1 text-[10px] uppercase">Admin User • 2m
+                                    ago</span>
+                                Waiting for client to upload higher resolution receipt.
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <textarea id="note_input"
+                                class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs focus:outline-none focus:border-brand-blue transition-colors resize-none"
+                                rows="3" placeholder="Add a note..."></textarea>
+                            <button onclick="addNote()"
+                                class="absolute bottom-2 right-2 w-8 h-8 bg-brand-blue text-white rounded-lg flex items-center justify-center hover:bg-blue-800 transition-colors">
+                                <i class="fa-solid fa-paper-plane text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Decline Modal -->
+    <div id="decline_modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
+            <h3 class="text-xl font-bold text-brand-blue mb-4">Decline Request</h3>
+            <p class="text-sm text-gray-500 mb-6">Please provide a reason for declining this request. This will be
+                visible
+                to the client.</p>
+            <textarea id="decline_reason" rows="4"
+                class="w-full bg-gray-50 border border-gray-200 p-4 rounded-xl focus:outline-none focus:border-brand-blue mb-6 text-sm"
+                placeholder="e.g. Service unavailable in this specific area..."></textarea>
+            <div class="flex gap-3">
+                <button onclick="closeDeclineModal()"
+                    class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Cancel</button>
+                <button onclick="submitDecline()" class="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold">Confirm
+                    Decline</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flag Payment Modal -->
+    <div id="flag_modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
+            <h3 class="text-xl font-bold text-red-600 mb-4">Flag Payment Issue</h3>
+            <p class="text-sm text-gray-500 mb-6">Explain why this payment proof is being flagged. The customer will be
+                notified to re-upload.</p>
+
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Primary Reason</label>
+                    <select id="flag_reason"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-red-500 text-sm">
+                        <option value="Blurry Image">Blurry / Unreadable Image</option>
+                        <option value="Incorrect Amount">Incorrect Amount Paid</option>
+                        <option value="Wrong Reference">Reference Not Found / Invalid</option>
+                        <option value="Fake Slip">Suspected Fraudulent Document</option>
+                        <option value="Other">Other (Specify below)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Additional Notes</label>
+                    <textarea id="flag_notes" rows="3"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-red-500 text-sm"
+                        placeholder="Provide details for the customer..."></textarea>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeFlagModal()"
+                    class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold">Cancel</button>
+                <button onclick="submitFlag()" class="flex-1 py-3 bg-red-600 text-white rounded-xl font-bold">Flag
+                    Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const taskId = params.get('id') || 'TSK-99283';
+
+            // Simulate parsing and setting data
+            document.title = `Task #${taskId} - OneUs Admin`;
+            document.querySelector('h2.text-xl').innerText = `Task #${taskId}`;
+
+            // Mock Data Lookups (In a real app, this would be an API call)
+            const mockData = {
+                'TSK-99283': {
+                    client: 'Naveen Kumar',
+                    email: 'naveen@stallioni.com',
+                    service: 'Event Representation',
+                    status: 'New Request',
+                    statusClass: 'bg-purple-100 text-purple-700',
+                    desc: 'Represent client at the Tech Summit.',
+                    note: 'Please ensure formal attire.'
+                },
+                'TSK-99203': {
+                    client: 'Simulated Client',
+                    email: 'client@example.com',
+                    service: 'Property Inspection',
+                    status: 'Pending Review',
+                    statusClass: 'bg-yellow-100 text-yellow-700',
+                    desc: 'Inspect property at Lekki Phase 1.',
+                    note: 'Check for water damage.'
+                }
+            };
+
+            const data = mockData[taskId] || mockData['TSK-99283']; // Fallback
+
+            // Update DOM Elements if they exist (simple implementation)
+            // Note: This is a basic update. In a full app, we'd map every field.
+            const clientNameEls = document.querySelectorAll('.text-gray-900'); // Warning: fragile selector
+            // We can be more specific if we add IDs to HTML, but for this prototype, we'll stick to the core "Task ID" update
+            // and maybe the status.
+
+            const statusEl = document.getElementById('global_status');
+            if (statusEl) {
+                statusEl.className = `${data.statusClass} font-bold px-3 py-1 rounded-lg text-xs border border-yellow-200`; // Keeping border-yellow for now or could map it
+                statusEl.innerText = data.status;
+            }
+        });
+
+        function showStatusModal() {
+            document.getElementById('status_modal').classList.remove('hidden');
+            document.getElementById('status_modal').classList.add('flex');
+        }
+
+        function closeStatusModal() {
+            document.getElementById('status_modal').classList.add('hidden');
+            document.getElementById('status_modal').classList.remove('flex');
+        }
+
+        function updateGlobalStatus(label, classes) {
+            const statusEl = document.getElementById('global_status');
+            statusEl.textContent = label;
+            statusEl.className = `${classes} font-bold px-3 py-1 rounded-lg text-xs border transition-all duration-300`;
+            closeStatusModal();
+        }
+
+        function addNote() {
+            const input = document.getElementById('note_input');
+            if (!input.value.trim()) return;
+
+            const list = document.getElementById('notes_list');
+            const note = document.createElement('div');
+            note.className = "text-xs bg-blue-50 border border-blue-100 p-3 rounded-xl text-gray-600 animate-fade-in";
+            note.innerHTML = `
+                <span class="font-bold block text-blue-900 mb-1 text-[10px] uppercase">Admin User • Just now</span>
+                ${input.value}
+            `;
+            list.prepend(note);
+            input.value = '';
+        }
+
+        function showDeclineModal() {
+            document.getElementById('decline_modal').classList.remove('hidden');
+            document.getElementById('decline_modal').classList.add('flex');
+        }
+
+        function closeDeclineModal() {
+            document.getElementById('decline_modal').classList.add('hidden');
+            document.getElementById('decline_modal').classList.remove('flex');
+        }
+
+        function showFlagModal() {
+            document.getElementById('flag_modal').classList.remove('hidden');
+            document.getElementById('flag_modal').classList.add('flex');
+        }
+
+        function closeFlagModal() {
+            document.getElementById('flag_modal').classList.add('hidden');
+            document.getElementById('flag_modal').classList.remove('flex');
+        }
+
+        function submitDecline() {
+            const reason = document.getElementById('decline_reason').value;
+            if (!reason) return alert('Please provide a reason');
+            if (confirm('Are you sure you want to decline this request?')) {
+                alert('Request Declined. Redirecting...');
+                window.location.href = 'admin-errands.html';
+            }
+        }
+
+        function confirmPayment() {
+            if (confirm('Are you sure you have verified this transfer in the company bank account?')) {
+                document.getElementById('payment_pending_ui').classList.add('hidden');
+                document.getElementById('payment_confirmed_ui').classList.remove('hidden');
+                updateGlobalStatus('In Progress', 'bg-blue-100 text-blue-700 border-blue-200');
+
+                // Auto-scroll to assign agent
+                setTimeout(() => {
+                    const agentSelect = document.getElementById('agent_select');
+                    agentSelect.classList.add('ring-4', 'ring-brand-blue/20');
+                    agentSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 500);
+            }
+        }
+
+        function submitFlag() {
+            const reason = document.getElementById('flag_reason').value;
+            const notes = document.getElementById('flag_notes').value;
+
+            document.getElementById('payment_pending_ui').classList.add('hidden');
+            document.getElementById('payment_flagged_ui').classList.remove('hidden');
+            document.getElementById('flag_display_reason').textContent = reason + (notes ? ': ' + notes : '');
+
+            updateGlobalStatus('Action Required', 'bg-red-100 text-red-700 border-red-200');
+            closeFlagModal();
+        }
+
+        function resetPaymentUI() {
+            document.getElementById('payment_flagged_ui').classList.add('hidden');
+            document.getElementById('payment_pending_ui').classList.remove('hidden');
+        }
+
+        function assignAgent() {
+            const agent = document.getElementById('agent_select').value;
+            if (!agent) return alert('Please select an agent');
+            alert('Agent assigned: ' + agent);
+        }
+    </script>
+
+    <style>
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e5e7eb;
+            border-radius: 10px;
+        }
+    </style>
+
+</body>
+
+</html>

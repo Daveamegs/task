@@ -10,7 +10,7 @@ interface TaskDetail {
   status: TaskStatus;
   created_at: string;
   client_id: string;
-  profiles: { full_name: string | null; email: string | null; phone_number: string | null } | null;
+  profiles: { full_name: string | null; email: string | null } | null;
 }
 
 interface TaskNote {
@@ -49,7 +49,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
     setLoading(true);
     const { data, error } = await supabaseAdmin
       .from("tasks")
-      .select("id, service_type, location, instructions, status, created_at, client_id, profiles:client_id(full_name, email, phone_number)")
+      .select("id, service_type, location, instructions, status, created_at, client_id, profiles:client_id(full_name, email)")
       .eq("id", taskId)
       .single();
 
@@ -70,7 +70,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
       ]);
     }
 
-    // Load notes
+    // Load notes (task_notes table may not exist)
     const { data: notesData } = await supabaseAdmin
       .from("task_notes")
       .select("id, content, created_at, profiles:user_id(full_name)")
@@ -133,9 +133,13 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
       file_urls: fileUrls,
     });
 
-    // Update task status
-    await supabaseAdmin.from("tasks").update({ status: TaskStatus.COMPLETED }).eq("id", taskId);
-    setTask((prev) => prev ? { ...prev, status: TaskStatus.COMPLETED } : null);
+    // If still In Progress, move to Awaiting Report for admin review
+    if (task?.status === TaskStatus.IN_PROGRESS) {
+      await supabaseAdmin.from("tasks").update({ status: TaskStatus.AWAITING_REPORT }).eq("id", taskId);
+      setTask((prev) => prev ? { ...prev, status: TaskStatus.AWAITING_REPORT } : null);
+    }
+    // Otherwise keep at Awaiting Report — admin will review and move to Completed
+
     setUploading(false);
     setSubmitted(true);
   };
@@ -146,11 +150,17 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setAddingNote(false); return; }
 
-    await supabaseAdmin.from("task_notes").insert({
+    const { error } = await supabaseAdmin.from("task_notes").insert({
       task_id: taskId,
       user_id: user.id,
       content: newNote,
     });
+
+    if (error) {
+      alert("Could not add note: " + error.message);
+      setAddingNote(false);
+      return;
+    }
 
     setNewNote("");
     setAddingNote(false);
@@ -318,8 +328,8 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <span className="text-3xl text-green-600">&#10003;</span>
               </div>
-              <h3 className="font-bold text-green-800 text-lg">Task Completed!</h3>
-              <p className="text-sm text-green-600 mt-2">Your report has been submitted successfully.</p>
+              <h3 className="font-bold text-green-800 text-lg">Report Submitted!</h3>
+              <p className="text-sm text-green-600 mt-2">Your report has been submitted and is pending admin review.</p>
             </div>
           )}
 
@@ -387,12 +397,8 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
                   <span>{task.profiles.email}</span>
                 </div>
               )}
-              {task.profiles?.phone_number && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <span>&#128222;</span>
-                  <span>{task.profiles.phone_number}</span>
-                </div>
-              )}
+
+
               <div className="flex items-center gap-2 text-gray-600">
                 <span>&#128205;</span>
                 <span>{task.location}</span>

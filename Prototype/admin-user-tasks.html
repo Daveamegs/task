@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Tasks - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Errand Requests</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Directory</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-service-types.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-layer-group w-5"></i>
+                    <span class="font-medium">Service Types</span>
+                </a>
+
+                <a href="admin-target-states.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-map-location-dot w-5"></i>
+                    <span class="font-medium">State Coverage</span>
+                </a>
+                
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">Settings</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">Logout</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-users.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <div>
+                    <h2 class="text-xl font-bold text-brand-blue" id="user-display-name">Naveen Kumar - Tasks</h2>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest -mt-1" id="user-id-badge">
+                        User ID: #USR-8829</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <a href="admin-edit-user.html" class="text-xs font-bold text-brand-blue hover:underline">Edit
+                    Profile</a>
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+            <!-- User Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Total Tasks</p>
+                    <p class="text-2xl font-black text-gray-900">8</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Completed</p>
+                    <p class="text-2xl font-black text-brand-green">5</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">In Progress</p>
+                    <p class="text-2xl font-black text-blue-500">2</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Spent</p>
+                    <p class="text-2xl font-black text-brand-blue">₦145k</p>
+                </div>
+            </div>
+
+            <!-- Tasks Table -->
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+                    <h3 class="font-bold text-gray-900">Assigned Errands</h3>
+                    <div class="flex gap-2">
+                        <button
+                            class="px-3 py-1.5 bg-brand-blue text-white rounded-lg text-[10px] font-bold">Current</button>
+                        <button
+                            class="px-3 py-1.5 bg-white border border-gray-200 text-gray-600 rounded-lg text-[10px] font-bold hover:bg-gray-50">History</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr
+                                class="bg-gray-50 border-b border-gray-100 text-[10px] uppercase text-gray-400 tracking-wider font-bold">
+                                <th class="px-6 py-4">Task ID</th>
+                                <th class="px-6 py-4">Service Type</th>
+                                <th class="px-6 py-4">Location</th>
+                                <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4">Date</th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 text-sm">
+                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                <td class="px-6 py-4 font-mono text-gray-500 font-bold">#TSK-99202</td>
+                                <td class="px-6 py-4 text-gray-900 font-medium">Errand Fulfillment</td>
+                                <td class="px-6 py-4 text-gray-600 font-medium">Abuja (FCT)</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">In
+                                        Progress</span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-400 text-xs">Jan 28, 2026</td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="admin-errand-details.html"
+                                        class="text-brand-blue hover:underline font-bold text-xs">View</a>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                <td class="px-6 py-4 font-mono text-gray-500 font-bold">#TSK-NK99</td>
+                                <td class="px-6 py-4 text-gray-900 font-medium">Personal Delivery</td>
+                                <td class="px-6 py-4 text-gray-600 font-medium">Port Harcourt</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">Pending
+                                        Payment</span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-400 text-xs">Jan 29, 2026</td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="admin-payment-details.html"
+                                        class="text-brand-blue hover:underline font-bold text-xs">View</a>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                <td class="px-6 py-4 font-mono text-gray-500 font-bold">#TSK-NEW</td>
+                                <td class="px-6 py-4 text-gray-900 font-medium">Event Representation</td>
+                                <td class="px-6 py-4 text-gray-600 font-medium">Kano</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-purple-100 text-purple-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">New
+                                        Request</span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-400 text-xs">Jan 30, 2026</td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="admin-errand-quote.html"
+                                        class="text-brand-blue hover:underline font-bold text-xs">Quote</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // User Database (Mirroring admin-users.html)
+            const usersDB = {
+                'USR-8829': { name: 'Naveen Kumar', hasTasks: true },
+                'USR-AG01': { name: 'Maxwell K.', hasTasks: true },
+                'USR-ADM1': { name: 'Admin User', hasTasks: false },
+                'USR-AG02': { name: 'Sarah Johnson', hasTasks: true },
+                'USR-CORP1': { name: 'Starlight Corp', hasTasks: true },
+                'USR-ADM2': { name: 'David Smith', hasTasks: true },
+                'USR-CORP2': { name: 'Global Logistics', hasTasks: true }
+            };
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const userId = urlParams.get('id') || 'USR-8829';
+            const user = usersDB[userId];
+
+            if (user) {
+                // Update Header
+                document.getElementById('user-display-name').textContent = `${user.name} - Tasks`;
+                document.getElementById('user-id-badge').textContent = `User ID: #${userId}`;
+
+                // Update Table Content (Simulation)
+                const tbody = document.querySelector('tbody');
+                tbody.innerHTML = ''; // Clear hardcoded tasks
+
+                // Generate deterministic pseudo-random tasks based on User ID
+                const taskCount = userId === 'USR-ADM1' ? 0 : (userId.charCodeAt(4) % 5) + 2; // 2-7 tasks
+
+                const statuses = [
+                    { label: 'In Progress', bg: 'bg-blue-100', text: 'text-blue-700', link: 'admin-errand-details.html', action: 'View' },
+                    { label: 'Pending Payment', bg: 'bg-orange-100', text: 'text-orange-700', link: 'admin-payment-details.html', action: 'Verify' },
+                    { label: 'New Request', bg: 'bg-purple-100', text: 'text-purple-700', link: 'admin-errand-quote.html', action: 'Quote' },
+                    { label: 'Completed', bg: 'bg-green-100', text: 'text-green-700', link: 'admin-errand-view.html', action: 'View' },
+                    { label: 'Cancelled', bg: 'bg-red-100', text: 'text-red-700', link: 'admin-errand-view.html', action: 'View' }
+                ];
+
+                const services = ['Errand Fulfillment', 'Personal Delivery', 'Event Representation', 'Document Filing', 'Site Inspection'];
+                const locations = ['Lagos State', 'Abuja (FCT)', 'Port Harcourt', 'Kano', 'Ibadan'];
+
+                for (let i = 0; i < taskCount; i++) {
+                    const status = statuses[Math.floor(Math.random() * statuses.length)];
+                    const service = services[Math.floor(Math.random() * services.length)];
+                    const location = locations[Math.floor(Math.random() * locations.length)];
+                    const taskId = `#TSK-${userId.split('-')[1]}${i + 1}9`;
+                    const date = new Date();
+                    date.setDate(date.getDate() - (i * 5));
+
+                    const row = `
+                        <tr class="hover:bg-gray-50/50 transition-colors">
+                            <td class="px-6 py-4 font-mono text-gray-500 font-bold">${taskId}</td>
+                            <td class="px-6 py-4 text-gray-900 font-medium">${service}</td>
+                            <td class="px-6 py-4 text-gray-600 font-medium">${location}</td>
+                            <td class="px-6 py-4">
+                                <span class="${status.bg} ${status.text} px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">${status.label}</span>
+                            </td>
+                            <td class="px-6 py-4 text-gray-400 text-xs">${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                            <td class="px-6 py-4 text-right">
+                                <a href="${status.link}" class="text-brand-blue hover:underline font-bold text-xs">${status.action}</a>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                }
+
+                // Update Stats
+                document.querySelectorAll('.text-2xl.font-black')[0].innerText = taskCount; // Total
+            }
+        });
+    </script>
+</body>
+
+</html>

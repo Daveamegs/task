@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import QuoteGenerationModal from "../components/QuoteGenerationModal";
@@ -11,6 +11,7 @@ import Toast from "../components/Toast";
 
 interface Task {
   id: string;
+  client_id: string;
   service_type: string;
   location: string;
   instructions: string;
@@ -58,22 +59,43 @@ const ManageTasks: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data } = await supabaseAdmin
       .from("tasks")
       .select(
-        `id, service_type, location, instructions, status, created_at,
-        client:client_id ( full_name, email ),
-        agent:assigned_agent_id ( full_name )`
+        `id, client_id, service_type, location, instructions, status, created_at,
+        client:client_id ( full_name, email )`
       )
       .order("created_at", { ascending: false });
 
-    const taskList = (data as any) || [];
+    const taskList: Task[] = ((data as any) || []).map((t: any) => ({
+      ...t,
+      agent: null,
+    }));
+
+    // Fetch agent assignments separately
+    const taskIds = taskList.map((t) => t.id);
+    if (taskIds.length > 0) {
+      const { data: assignments } = await supabaseAdmin
+        .from("task_assignments")
+        .select("task_id, agent:agent_id ( full_name )")
+        .in("task_id", taskIds);
+
+      if (assignments) {
+        const agentMap: Record<string, { full_name: string } | null> = {};
+        assignments.forEach((a: any) => {
+          agentMap[a.task_id] = a.agent;
+        });
+        taskList.forEach((t) => {
+          t.agent = agentMap[t.id] || null;
+        });
+      }
+    }
+
     setTasks(taskList);
 
     // Fetch payment statuses for all tasks
-    const taskIds = taskList.map((t: any) => t.id);
     if (taskIds.length > 0) {
-      const { data: invoices } = await supabase
+      const { data: invoices } = await supabaseAdmin
         .from("invoices")
         .select("task_id, status")
         .in("task_id", taskIds);

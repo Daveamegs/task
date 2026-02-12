@@ -53,7 +53,7 @@ const getAllManagers = async (): Promise<ManagerRow[]> => {
   // Fetch tasks to compute active / completed counts
   const { data: allTasks } = await supabase
     .from("tasks")
-    .select("id, status, assigned_agent_id");
+    .select("id, status");
 
   if (assignments && allTasks) {
     const taskMap = new Map(allTasks.map((t: any) => [t.id, t]));

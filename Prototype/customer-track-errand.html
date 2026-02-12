@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Errand - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-20 lg:w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="customer-dashboard.html"
+                class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity justify-center lg:justify-start">
+                <img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide hidden lg:block">OneUs Platform</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="customer-dashboard.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Dashboard</span>
+                </a>
+
+                <a href="customer-create-errand.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-plus-circle w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Create Task</span>
+                </a>
+
+                <a href="customer-tasks.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group justify-center lg:justify-start">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">View Tasks</span>
+                </a>
+
+                <a href="customer-invoices.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Invoices</span>
+                </a>
+
+                <a href="customer-errand-report.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-file-export w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Download Reports</span>
+                </a>
+
+                <a href="customer-profile.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-user-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Profile Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2 justify-center lg:justify-start">
+                <div
+                    class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                    U</div>
+                <div class="hidden lg:block">
+                    <p class="text-white text-sm font-bold">User</p>
+                    <p class="text-blue-200 text-xs">Client</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                <span class="hidden lg:inline">Logout</span>
+                <i class="fa-solid fa-right-from-bracket lg:hidden"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="customer-tasks.html" class="text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <h2 id="pageTitle" class="text-xl font-bold text-brand-blue">Track Errand</h2>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand-green rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-5xl mx-auto w-full">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Timeline Column -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
+                        <h3 class="font-bold text-gray-900 mb-6 font-display">Execution Timeline</h3>
+                        <div id="timelineContainer" class="relative pl-4 border-l-2 border-gray-100 space-y-8 ml-2">
+                            <!-- JS Generated -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Column -->
+                <div class="space-y-6">
+                    <!-- Map Placeholder -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div
+                            class="bg-slate-100 h-48 flex flex-col items-center justify-center relative group cursor-pointer">
+                            <div
+                                class="absolute inset-0 bg-[url('https://api.mapbox.com/styles/v1/mapbox/light-v10/static/3.3792,6.5244,12,0/400x300?access_token=pk.eyJ1IjoibWlrZW9uZSIsImEiOiJja3AzeHNicm0wMTJpMnVwZ3N6Z3N6Z3N6In0.S-Z6Z6Z6Z6Z6Z6Z6Z6Z6Z6')] bg-cover opacity-60">
+                            </div>
+                            <div class="relative z-10 flex flex-col items-center">
+                                <div
+                                    class="w-12 h-12 bg-brand-blue/10 rounded-full flex items-center justify-center mb-2">
+                                    <i class="fa-solid fa-location-dot text-brand-blue animate-bounce"></i>
+                                </div>
+                                <p
+                                    class="text-[10px] font-bold text-brand-blue uppercase tracking-widest bg-white/80 px-2 py-0.5 rounded shadow-sm">
+                                    Live Track Disabled</p>
+                            </div>
+                        </div>
+                        <div class="p-4 border-t border-gray-50 flex justify-between items-center bg-gray-50/50">
+                            <div>
+                                <p class="text-[10px] text-gray-400 font-bold uppercase">Location</p>
+                                <p class="text-xs font-bold text-gray-900" id="taskLocation">Garki, Abuja</p>
+                            </div>
+                            <button class="text-brand-blue text-xs font-bold hover:underline">View Map</button>
+                        </div>
+                    </div>
+
+                    <!-- Task Details -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <h3 class="font-bold text-gray-900 mb-4 text-sm">Task Overview</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <p class="text-[10px] text-gray-400 font-bold uppercase">Service</p>
+                                <p class="text-xs font-bold text-gray-900" id="taskService">Errand Fulfillment</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-gray-400 font-bold uppercase">Description</p>
+                                <p class="text-xs text-gray-600 leading-relaxed" id="taskSummary">Pickup document from
+                                    office A and submit to Ministry of Foreign Affairs.</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 pt-6 border-t border-gray-50">
+                            <button
+                                class="w-full bg-slate-50 hover:bg-brand-blue hover:text-white text-gray-600 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all group">
+                                <i class="fa-solid fa-headset group-hover:animate-wiggle"></i> Help & Support
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const taskId = params.get('id') || 'TSK-99285';
+
+            // Mock Data for the prototype
+            const tasks = [
+                { id: 'TSK-99288', service: 'Background Check', summary: 'Identity verification for new partner.', location: 'Enugu', status: 'Paid' },
+                { id: 'TSK-99202', service: 'Errand Fulfillment', summary: 'Delivery of confidential documents.', location: 'Abuja (FCT)', status: 'In Progress' },
+                { id: 'TSK-99285', service: 'Event Representation', summary: 'Representation at the annual tech summit.', location: 'Kano', status: 'Submitted' },
+                { id: 'TSK-99281', service: 'Document Verification', summary: 'Verification of academic transcripts.', location: 'Lagos State', status: 'Completed' }
+            ];
+
+            const currentTask = tasks.find(t => t.id === taskId) || tasks[0];
+
+            // Update UI with task data
+            document.getElementById('pageTitle').innerText = `Track Errand #${currentTask.id}`;
+            document.getElementById('taskService').innerText = currentTask.service;
+            document.getElementById('taskSummary').innerText = currentTask.summary;
+            document.getElementById('taskLocation').innerText = currentTask.location;
+            document.title = `Track Errand ${currentTask.id} - OneUs Platform`;
+
+            const steps = [
+                { id: 1, label: 'Submitted', desc: 'Task details received and verified.', status: 'Done' },
+                { id: 2, label: 'Invoiced', desc: 'System generated the invoice for your service.', status: 'Upcoming' },
+                { id: 3, label: 'Payment Pending', desc: 'Awaiting payment confirmation from your side.', status: 'Upcoming' },
+                { id: 4, label: 'Paid & Assigned', desc: 'Payment verified. Field Agent Maxwell K. assigned.', status: 'Upcoming' },
+                { id: 5, label: 'In Progress', desc: 'Agent is currently executing the task on-site.', status: 'Upcoming' },
+                { id: 6, label: 'Awaiting Report', desc: 'Task execution finished. Report being prepared.', status: 'Upcoming' },
+                { id: 7, label: 'Completed', desc: 'Final report and assets are now available.', status: 'Upcoming' }
+            ];
+
+            const statusMap = {
+                'Submitted': 1,
+                'Invoiced': 2,
+                'Payment Pending': 3,
+                'Paid': 4,
+                'Assigned': 4,
+                'In Progress': 5,
+                'Awaiting Report': 6,
+                'Completed': 7
+            };
+
+            const currentStep = statusMap[currentTask.status] || 1;
+
+            const timelineContainer = document.getElementById('timelineContainer');
+            timelineContainer.innerHTML = steps.map((step, index) => {
+                const stepNum = index + 1;
+                const isDone = stepNum < currentStep;
+                const isCurrent = stepNum === currentStep;
+
+                let dotClass = 'bg-gray-200';
+                let cardClass = 'opacity-50';
+                let statusBadge = '';
+                let pulseClass = '';
+
+                if (isDone) {
+                    dotClass = 'bg-green-500 ring-4 ring-green-50';
+                    cardClass = 'bg-gray-50 border border-gray-100';
+                    statusBadge = '<span class="text-xs text-green-600 bg-green-100 px-2 py-0.5 rounded font-bold">Done</span>';
+                } else if (isCurrent) {
+                    dotClass = 'bg-brand-blue ring-4 ring-blue-50';
+                    cardClass = 'bg-white border-brand-blue shadow-lg shadow-blue-900/5';
+                    statusBadge = '<span class="text-xs text-blue-600 bg-blue-100 px-2 py-0.5 rounded font-bold animate-pulse">Active</span>';
+                    pulseClass = 'animate-pulse';
+                }
+
+                return `
+                    <div class="relative pl-8 transition-all duration-500 ${cardClass}">
+                        <div class="absolute -left-[25px] top-1.5 ${dotClass} w-4 h-4 rounded-full border-2 border-white shadow-sm transition-all duration-300 ${pulseClass}"></div>
+                        <div class="p-5 rounded-2xl border transition-all duration-300 ${isCurrent ? 'border-brand-blue' : 'border-gray-100'}">
+                            <div class="flex justify-between items-start mb-1">
+                                <p class="font-bold text-gray-900 text-sm leading-none">${step.label}</p>
+                                ${statusBadge}
+                            </div>
+                            <p class="text-[11px] text-gray-500 mb-3">${step.desc}</p>
+                            
+                            ${isCurrent && currentTask.status === 'Payment Pending' ? `
+                                <div class="mt-4 p-3 bg-red-50 rounded-xl border border-red-100 animate-fade-in">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <i class="fa-solid fa-triangle-exclamation text-red-600 text-xs"></i>
+                                        <p class="text-[10px] font-bold text-red-800 uppercase tracking-wider">Action Required</p>
+                                    </div>
+                                    <a href="customer-payment-upload.html?id=${currentTask.id}" class="inline-flex items-center gap-2 text-[10px] font-bold text-white bg-red-500 px-4 py-2 rounded-lg hover:bg-red-600 transition-colors shadow-sm active:scale-95">
+                                        <i class="fa-solid fa-upload"></i> Upload Proof of Payment
+                                    </a>
+                                </div>
+                            ` : ''}
+
+                            ${isCurrent && currentTask.status === 'Completed' ? `
+                                <div class="mt-4 p-3 bg-green-50 rounded-xl border border-green-100 animate-fade-in">
+                                    <button onclick="window.location.href='customer-errand-report.html'" class="inline-flex items-center gap-2 text-[10px] font-bold text-white bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm active:scale-95 w-full justify-center">
+                                        <i class="fa-solid fa-file-circle-check"></i> Download Full Report
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        });
+    </script>
+    <style>
+        @keyframes wiggles {
+
+            0%,
+            100% {
+                transform: rotate(0);
+            }
+
+            25% {
+                transform: rotate(-10deg);
+            }
+
+            75% {
+                transform: rotate(10deg);
+            }
+        }
+
+        .animate-wiggle {
+            animation: wiggles 0.3s ease-in-out infinite;
+        }
+
+        .font-display {
+            font-family: 'Poppins', sans-serif;
+        }
+    </style>
+</body>
+
+</html>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 
@@ -27,25 +27,27 @@ const ManagerReports: React.FC = () => {
   useEffect(() => {
     const loadReports = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from("reports")
         .select(`
           id, task_id, content, file_urls, created_at,
-          tasks: task_id ( service_type, location, status, assigned_agent_id )
+          tasks: task_id ( service_type, location, status )
         `)
         .order("created_at", { ascending: false });
 
       if (error) { console.error(error); setLoading(false); return; }
 
-      // Get agent names
-      const agentIds = [...new Set((data || []).map((r: any) => r.tasks?.assigned_agent_id).filter(Boolean))];
+      // Get agent names via task_assignments
+      const taskIds = [...new Set((data || []).map((r: any) => r.task_id).filter(Boolean))];
       let agentMap: Record<string, string> = {};
-      if (agentIds.length > 0) {
-        const { data: agents } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", agentIds);
-        (agents || []).forEach((a: any) => { agentMap[a.id] = a.full_name || "Unknown"; });
+      if (taskIds.length > 0) {
+        const { data: assignments } = await supabaseAdmin
+          .from("task_assignments")
+          .select("task_id, agent:agent_id ( full_name )")
+          .in("task_id", taskIds);
+        (assignments || []).forEach((a: any) => {
+          agentMap[a.task_id] = a.agent?.full_name || "Unknown";
+        });
       }
 
       const rows: ReportRow[] = (data || []).map((r: any) => ({
@@ -56,7 +58,7 @@ const ManagerReports: React.FC = () => {
         task_status: r.tasks?.status || "Unknown",
         content: r.content || "",
         file_urls: r.file_urls,
-        agent_name: agentMap[r.tasks?.assigned_agent_id] || "Unknown",
+        agent_name: agentMap[r.task_id] || "Unknown",
         created_at: r.created_at,
       }));
 

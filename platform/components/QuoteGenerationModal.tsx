@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 
 interface TaskInfo {
   id: string;
+  client_id: string;
   service_type: string;
   location: string;
   instructions: string;
@@ -27,14 +28,13 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
     if (total <= 0) return;
     setSaving(true);
 
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 7);
+    const { data: { user } } = await supabase.auth.getUser();
 
-    const { error: invError } = await supabase.from("invoices").insert({
+    const { error: invError } = await supabaseAdmin.from("invoices").insert({
       task_id: task.id,
       amount: total,
       status: "unpaid",
-      due_date: dueDate.toISOString(),
+      issued_by: user?.id,
     });
 
     if (invError) {
@@ -43,13 +43,33 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
       return;
     }
 
-    const { error: taskError } = await supabase
+    const { error: taskError } = await supabaseAdmin
       .from("tasks")
       .update({ status: "Invoiced" })
       .eq("id", task.id);
 
     if (taskError) {
       alert("Invoice created but failed to update task: " + taskError.message);
+    }
+
+    // Record status history
+    await supabaseAdmin.from("task_status_history").insert({
+      task_id: task.id,
+      status: "Invoiced",
+      changed_by: user?.id,
+      note: `Quote generated: ₦${total.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`,
+    });
+
+    // Send client notification about invoice
+    if (task.client_id) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: task.client_id,
+        task_id: task.id,
+        title: "Invoice Ready",
+        message: `An invoice for \u20A6${total.toLocaleString("en-NG", { minimumFractionDigits: 2 })} has been generated for your ${task.service_type} request. Please review and make payment.`,
+        type: "invoice",
+        is_read: false,
+      });
     }
 
     setSaving(false);

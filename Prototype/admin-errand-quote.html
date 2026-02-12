@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review & Quote - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Errand Requests</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Directory</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-service-types.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-layer-group w-5"></i>
+                    <span class="font-medium">Service Types</span>
+                </a>
+
+                <a href="admin-target-states.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-map-location-dot w-5"></i>
+                    <span class="font-medium">State Coverage</span>
+                </a>
+                
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">Settings</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="admin-errands-new.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                </a>
+                <h2 id="page_title" class="text-xl font-bold text-brand-blue">Review & Quote</h2>
+            </div>
+        </header>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const params = new URLSearchParams(window.location.search);
+                const taskId = params.get('id');
+                if (taskId) {
+                    document.title = `Quote for ${taskId} - OneUs Admin`;
+                    // Could update an element if you add an ID to one of the headers
+                    // For now, just logging or updating the title is good hygiene
+                }
+            });
+        </script>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                <!-- Task Details Column -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">Request Details</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <p class="text-[10px] text-gray-500 font-bold uppercase">Service Type</p>
+                                <p class="font-bold text-gray-900">Event Representation</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-gray-500 font-bold uppercase">Location</p>
+                                <p class="font-bold text-gray-900">Kano Pillars Stadium, Kano</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-gray-500 font-bold uppercase">Client</p>
+                                <div class="flex items-center gap-3 mt-1">
+                                    <div
+                                        class="w-8 h-8 rounded-full bg-blue-100 text-brand-blue text-xs flex items-center justify-center font-bold">
+                                        NK</div>
+                                    <div>
+                                        <p class="text-sm font-bold">Naveen Kumar</p>
+                                        <p class="text-[10px] text-gray-400">Regular Client</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">Client Instructions
+                        </h3>
+                        <p
+                            class="text-sm text-gray-600 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            "Need someone to attend the Tech Expo at Kano Pillars Stadium on my behalf. Collect
+                            brochures and take photos of the main booth. Need a report by end of day."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quote Form Column -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-lg">
+                        <h2 class="text-xl font-bold text-brand-blue mb-6">Create Price Quote</h2>
+
+                        <form
+                            onsubmit="event.preventDefault(); window.location.href='admin-errands.html'; alert('Quote Sent to Client!');"
+                            class="space-y-6">
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label
+                                        class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-wide">Base
+                                        Service Fee (₦)</label>
+                                    <input type="number" id="base_fee"
+                                        class="w-full border border-gray-100 bg-gray-50 p-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:bg-white font-bold text-lg transition-all"
+                                        placeholder="0.00" value="35000">
+                                </div>
+
+                                <div>
+                                    <label
+                                        class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-wide">Logistics
+                                        Fee (₦)</label>
+                                    <input type="number" id="logistics_fee"
+                                        class="w-full border border-gray-100 bg-gray-50 p-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:bg-white font-bold text-lg transition-all"
+                                        placeholder="0.00" value="15000">
+                                </div>
+                            </div>
+
+                            <div
+                                class="bg-brand-blue/5 p-6 rounded-3xl border border-brand-blue/10 flex justify-between items-center">
+                                <div>
+                                    <p class="text-[10px] font-bold text-brand-blue uppercase tracking-widest">Total
+                                        Quote Amount</p>
+                                    <p class="text-xs text-gray-500">Wait for client payment after sending</p>
+                                </div>
+                                <span class="text-3xl font-black text-brand-blue" id="total_quote">₦50,000.00</span>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-wide">Admin
+                                    Notes (Visible to Client)</label>
+                                <textarea rows="4"
+                                    class="w-full border border-gray-100 bg-gray-50 p-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-blue/10 focus:bg-white text-sm transition-all"
+                                    placeholder="Add details about what this quote covers...">Includes full day expo attendance, brochure collection, and a high-resolution photo report delivered via the platform.</textarea>
+                            </div>
+
+                            <div class="pt-6 border-t border-gray-50 flex justify-end gap-4">
+                                <a href="admin-errands.html"
+                                    class="px-8 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">Cancel</a>
+                                <button type="submit"
+                                    class="bg-brand-blue text-white px-10 py-3 rounded-xl font-bold shadow-xl shadow-blue-900/20 hover:opacity-90 active:scale-95 transition-all">
+                                    Send Quote <i class="fa-solid fa-paper-plane ml-2"></i>
+                                </button>
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const baseInput = document.getElementById('base_fee');
+        const logisticsInput = document.getElementById('logistics_fee');
+        const totalDisplay = document.getElementById('total_quote');
+
+        function updateTotal() {
+            const base = parseFloat(baseInput.value) || 0;
+            const logistics = parseFloat(logisticsInput.value) || 0;
+            const total = base + logistics;
+            totalDisplay.textContent = '₦' + total.toLocaleString();
+        }
+
+        baseInput.addEventListener('input', updateTotal);
+        logisticsInput.addEventListener('input', updateTotal);
+    </script>
+
+</body>
+
+</html>

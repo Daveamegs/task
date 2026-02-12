@@ -13,8 +13,8 @@ interface Permission {
 const defaultPermissions: Permission[] = [
   { name: "Create Users", superAdmin: true, admin: true, manager: false, agent: false, client: false },
   { name: "Assign Roles", superAdmin: true, admin: true, manager: false, agent: false, client: false },
-  { name: "Create Task", superAdmin: true, admin: true, manager: true, agent: false, client: true },
-  { name: "Generate Invoice", superAdmin: true, admin: true, manager: true, agent: false, client: false },
+  { name: "Create Task", superAdmin: false, admin: false, manager: false, agent: false, client: true },
+  { name: "Generate Invoice", superAdmin: true, admin: true, manager: false, agent: false, client: false },
   { name: "Confirm Payment", superAdmin: true, admin: true, manager: false, agent: false, client: false },
   { name: "Assign Agent", superAdmin: true, admin: true, manager: true, agent: false, client: false },
   { name: "Update Task Status", superAdmin: true, admin: true, manager: true, agent: true, client: false },

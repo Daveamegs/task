@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneUs Global Services - Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-green': '#4ade80',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="text-center mb-10 animate-fade-in">
+        <img src="assets/images/logo-new.png" class="h-16 w-auto mx-auto mb-6" alt="OneUs Logo">
+        <h1 class="text-4xl font-black brand-blue mb-4">OneUs Global Services</h1>
+        <p class="text-gray-500 max-w-md mx-auto">Prototype for the Remote Execution Platform. Select a portal to begin.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl animate-fade-in" style="animation-delay: 0.1s;">
+        <!-- Customer Portal Card -->
+        <a href="customer-login.html"
+            class="group bg-white p-8 rounded-3xl shadow-lg border-2 border-transparent hover:border-brand-blue transition-all transform hover:-translate-y-2 cursor-pointer">
+            <div
+                class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-6 text-3xl group-hover:scale-110 transition-transform">
+                👤
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-3">Customer Portal</h2>
+            <p class="text-gray-500 mb-6">Access your dashboard, create new errand requests, view status, and manage
+                payments.</p>
+            <span class="inline-block px-4 py-2 bg-brand-blue text-white rounded-xl font-bold text-sm">Enter Portal
+                &rarr;</span>
+        </a>
+
+        <!-- Admin Portal Card -->
+        <a href="admin-login.html"
+            class="group bg-white p-8 rounded-3xl shadow-lg border-2 border-transparent hover:border-brand-blue transition-all transform hover:-translate-y-2 cursor-pointer">
+            <div
+                class="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mb-6 text-3xl group-hover:scale-110 transition-transform">
+                🛡️
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-3">Admin Panel</h2>
+            <p class="text-gray-500 mb-6">Manage requests, verify payments, assign agents, and monitor system health.
+            </p>
+            <span class="inline-block px-4 py-2 bg-gray-900 text-white rounded-xl font-bold text-sm">Access Admin
+                &rarr;</span>
+        </a>
+
+        <!-- Agent Portal Card -->
+        <a href="agent-login.html"
+            class="group bg-white p-8 rounded-3xl shadow-lg border-2 border-transparent hover:border-brand-blue transition-all transform hover:-translate-y-2 cursor-pointer">
+            <div
+                class="w-16 h-16 bg-purple-50 rounded-2xl flex items-center justify-center mb-6 text-3xl group-hover:scale-110 transition-transform">
+                🕵️
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-3">Agent Portal</h2>
+            <p class="text-gray-500 mb-6">Field agents login to view assigned tasks, update status, and track
+                completion.</p>
+            <span class="inline-block px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm">Agent Login
+                &rarr;</span>
+        </a>
+
+        <!-- Manager Portal Card -->
+        <a href="manager-login.html"
+            class="group bg-white p-8 rounded-3xl shadow-lg border-2 border-transparent hover:border-brand-blue transition-all transform hover:-translate-y-2 cursor-pointer">
+            <div
+                class="w-16 h-16 bg-orange-50 rounded-2xl flex items-center justify-center mb-6 text-3xl group-hover:scale-110 transition-transform">
+                💼
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-3">Manager Portal</h2>
+            <p class="text-gray-500 mb-6">Operations managers overview, team management, and approval workflows.</p>
+            <span class="inline-block px-4 py-2 bg-brand-dark text-white rounded-xl font-bold text-sm">Manager Access
+                &rarr;</span>
+        </a>
+    </div>
+
+    <p class="mt-12 text-xs text-gray-400">OneUs Global Services &copy; 2024</p>
+
+</body>
+
+</html>

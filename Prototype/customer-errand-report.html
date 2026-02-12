@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Errand Report - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="customer-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity justify-center lg:justify-start"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Platform</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="customer-dashboard.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Dashboard</span>
+                </a>
+
+                <a href="customer-create-errand.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+
+                    <i class="fa-solid fa-plus-circle w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Create Task</span>
+                </a>
+
+                <a href="customer-tasks.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">View Tasks</span>
+                </a>
+
+                <a href="customer-invoices.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Invoices</span>
+                </a>
+
+                <a href="customer-errand-report.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group justify-center lg:justify-start">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-file-export w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Download Reports</span>
+                </a>
+
+                <a href="customer-profile.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+
+                    <i class="fa-solid fa-user-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Profile Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                    U</div>
+                <div>
+                    <p class="text-white text-sm font-bold">User</p>
+                    <p class="text-blue-200 text-xs">Client</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div>
+                <h2 class="text-xl font-bold text-brand-blue">Download Reports</h2>
+                <p class="text-xs text-gray-400 mt-1">Access and download formal reports for your completed errands.</p>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand-green rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-6xl mx-auto w-full">
+            <!-- Stats Card -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Total Reports</p>
+                    <p class="text-3xl font-bold text-brand-blue" id="totalReports">1</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Downloaded</p>
+                    <p class="text-3xl font-bold text-green-500">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border border-orange-50 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Available Storage</p>
+                    <p class="text-3xl font-bold text-orange-500">5.0 GB</p>
+                </div>
+            </div>
+
+            <!-- Reports Table -->
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50/50 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                <th class="px-6 py-4">Task ID & Service</th>
+                                <th class="px-6 py-4">Completed Date</th>
+                                <th class="px-6 py-4">Files</th>
+                                <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody" class="divide-y divide-gray-50 text-sm">
+                            <!-- JS Generated -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noReports" class="p-12 text-center text-gray-400 hidden">
+                    <i class="fa-solid fa-file-circle-xmark text-4xl mb-4 opacity-20"></i>
+                    <p class="font-bold">No reports available yet</p>
+                    <p class="text-xs mt-1">Reports only appear for paid and completed tasks.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Only Paid/Completed tasks from our global task list
+            const completedTasks = [
+                {
+                    id: '#TSK-99201',
+                    service: 'Document Verification',
+                    date: 'Oct 25, 2024',
+                    files: '2 Files (PDF, ZIP)',
+                    size: '17.2 MB',
+                    status: 'Completed'
+                },
+                {
+                    id: '#TSK-99188',
+                    service: 'Business Advisory',
+                    date: 'Oct 20, 2024',
+                    files: '1 File (DOCX)',
+                    size: '4.5 MB',
+                    status: 'Paid'
+                }
+            ];
+
+            const reportTableBody = document.getElementById('reportTableBody');
+            const totalReportsLabel = document.getElementById('totalReports');
+            const noReportsLabel = document.getElementById('noReports');
+
+            if (completedTasks.length === 0) {
+                noReportsLabel.classList.remove('hidden');
+                totalReportsLabel.innerText = '0';
+            } else {
+                totalReportsLabel.innerText = completedTasks.length;
+                reportTableBody.innerHTML = completedTasks.map(task => `
+                    <tr class="hover:bg-gray-50/50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div>
+                                <p class="font-bold text-gray-900">${task.id}</p>
+                                <p class="text-xs text-gray-500">${task.service}</p>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600 font-medium">
+                            ${task.date}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-paperclip text-gray-400"></i>
+                                <span class="text-xs">${task.files}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 ${task.status === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'} rounded text-[10px] font-bold uppercase">
+                                ${task.status}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex justify-end gap-2">
+                                <button class="p-2 text-brand-blue hover:bg-blue-50 rounded-lg transition-colors title="Download Report">
+                                    <i class="fa-solid fa-file-arrow-down"></i>
+                                </button>
+                                <button class="p-2 text-gray-400 hover:bg-gray-50 rounded-lg transition-colors" title="Preview">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        });
+    </script>
+</body>
+
+</html>

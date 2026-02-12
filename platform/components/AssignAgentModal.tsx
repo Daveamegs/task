@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 
 interface AgentRow {
   id: string;
@@ -26,9 +26,9 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
   useEffect(() => {
     const loadAgents = async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("profiles")
-        .select("id, full_name, email, avatar_url, location, status")
+        .select("id, full_name, email, avatar_url")
         .eq("role", "Agent");
 
       const agentList: AgentRow[] = (data || []).map((a: any) => ({
@@ -36,26 +36,24 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
         full_name: a.full_name || "Unknown",
         email: a.email || "",
         avatar_url: a.avatar_url,
-        location: a.location || "Not Set",
-        status: a.status || "available",
+        location: "Not Set",
+        status: "available",
         active_tasks: 0,
       }));
 
       if (agentList.length > 0) {
-        const { data: taskCounts } = await supabase
-          .from("tasks")
-          .select("assigned_agent_id")
-          .in("status", ["Assigned", "In Progress"])
-          .in(
-            "assigned_agent_id",
-            agentList.map((a) => a.id)
-          );
+        const { data: assignments } = await supabaseAdmin
+          .from("task_assignments")
+          .select("agent_id, tasks:task_id ( status )")
+          .in("agent_id", agentList.map((a) => a.id));
 
-        if (taskCounts) {
+        if (assignments) {
           const counts: Record<string, number> = {};
-          taskCounts.forEach((t: any) => {
-            counts[t.assigned_agent_id] =
-              (counts[t.assigned_agent_id] || 0) + 1;
+          assignments.forEach((a: any) => {
+            const status = a.tasks?.status;
+            if (status === "Assigned" || status === "In Progress") {
+              counts[a.agent_id] = (counts[a.agent_id] || 0) + 1;
+            }
           });
           agentList.forEach((a) => {
             a.active_tasks = counts[a.id] || 0;
@@ -83,15 +81,56 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
 
   const assignAgent = async (agentId: string) => {
     setAssigning(agentId);
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("tasks")
-      .update({ assigned_agent_id: agentId, status: "Assigned" })
+      .update({ status: "Assigned" })
       .eq("id", taskId);
 
     if (error) {
       alert("Failed to assign agent: " + error.message);
       setAssigning(null);
       return;
+    }
+
+    // Remove previous assignment for this task (handles reassignment)
+    await supabaseAdmin
+      .from("task_assignments")
+      .delete()
+      .eq("task_id", taskId);
+
+    // Insert into task_assignments so agent can see the task
+    await supabaseAdmin
+      .from("task_assignments")
+      .insert({
+        task_id: taskId,
+        agent_id: agentId,
+      });
+
+    // Record status history
+    const { data: { user } } = await supabase.auth.getUser();
+    await supabaseAdmin.from("task_status_history").insert({
+      task_id: taskId,
+      status: "Assigned",
+      changed_by: user?.id,
+      note: "Agent assigned to task",
+    });
+
+    // Send client notification
+    const { data: task } = await supabaseAdmin
+      .from("tasks")
+      .select("client_id")
+      .eq("id", taskId)
+      .single();
+
+    if (task) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: task.client_id,
+        task_id: taskId,
+        title: "Agent Assigned",
+        message: "A field agent has been assigned to your task and will begin work shortly.",
+        type: "task_update",
+        is_read: false,
+      });
     }
 
     setAssigning(null);

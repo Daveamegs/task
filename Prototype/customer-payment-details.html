@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Details #TRX-8803 - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="customer-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity justify-center lg:justify-start"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Platform</h1>
+            </a>
+
+                        <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="customer-dashboard.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Dashboard</span>
+                </a>
+
+                <a href="customer-create-errand.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-plus-circle w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Create Task</span>
+                </a>
+
+                <a href="customer-tasks.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group justify-center lg:justify-start">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">View Tasks</span>
+                </a>
+
+                <a href="customer-invoices.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Invoices</span>
+                </a>
+
+                <a href="customer-errand-report.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-file-export w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Download Reports</span>
+                </a>
+
+                <a href="customer-profile.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-user-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Profile Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                    U</div>
+                <div>
+                    <p class="text-white text-sm font-bold">User</p>
+                    <p class="text-blue-200 text-xs">Client</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div class="flex items-center gap-4">
+                <a href="customer-invoices.html"
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-brand-blue hover:text-white transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <h2 class="text-xl font-bold text-brand-blue">Payment Details</h2>
+            </div>
+
+            <button
+                class="bg-gray-50 text-gray-500 hover:text-brand-blue px-4 py-2 rounded-lg text-sm font-bold transition-colors">
+                <i class="fa-solid fa-download mr-2"></i> Download Receipt
+            </button>
+        </header>
+
+        <div class="p-8 max-w-4xl mx-auto w-full">
+
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <!-- Status Banner -->
+                <div class="bg-green-50 p-6 flex items-center justify-between border-b border-green-100">
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-brand-green shadow-sm">
+                            <i class="fa-solid fa-circle-check text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-green-800 font-bold">Payment Confirmed</h3>
+                            <p class="text-green-600 text-xs">Your transaction was successful and verified.</p>
+                        </div>
+                    </div>
+                    <span
+                        class="px-4 py-2 bg-white text-brand-green rounded-xl font-bold text-sm shadow-sm border border-green-100 uppercase tracking-wider">
+                        Paid
+                    </span>
+                </div>
+
+                <div class="p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                        <!-- Transaction Info -->
+                        <div class="space-y-6">
+                            <div>
+                                <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Transaction
+                                    Summary</h4>
+                                <div class="space-y-4">
+                                    <div class="flex justify-between items-center py-2 border-b border-gray-50">
+                                        <span class="text-gray-500 text-sm">Amount Paid</span>
+                                        <span class="text-xl font-black text-brand-blue">₦25,000.00</span>
+                                    </div>
+                                    <div class="flex justify-between items-center py-2 border-b border-gray-50">
+                                        <span class="text-gray-500 text-sm">Reference ID</span>
+                                        <span class="font-mono font-bold text-gray-900">ZEN-9988221</span>
+                                    </div>
+                                    <div class="flex justify-between items-center py-2 border-b border-gray-50">
+                                        <span class="text-gray-500 text-sm">Date & Time</span>
+                                        <span class="font-bold text-gray-900">Oct 30, 2024 • 10:45 AM</span>
+                                    </div>
+                                    <div class="flex justify-between items-center py-2 border-b border-gray-50">
+                                        <span class="text-gray-500 text-sm">Payment Method</span>
+                                        <span class="font-bold text-gray-900">Direct Bank Transfer</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Linked Task -->
+                            <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100">
+                                <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Linked Errand
+                                </h4>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-brand-blue shadow-sm">
+                                            <i class="fa-solid fa-clipboard-check"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-900 text-sm">Property Inspection</p>
+                                            <p class="text-xs text-gray-400">#TSK-99203</p>
+                                        </div>
+                                    </div>
+                                    <a href="customer-track-errand.html"
+                                        class="text-brand-blue hover:translate-x-1 transition-transform">
+                                        <i class="fa-solid fa-arrow-right-long"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Info Card -->
+                        <div class="flex flex-col justify-center">
+                            <div class="bg-blue-50/50 rounded-3xl p-8 border border-blue-100 text-center">
+                                <i class="fa-solid fa-shield-halved text-4xl text-brand-blue mb-4"></i>
+                                <h3 class="text-lg font-bold text-brand-blue mb-2">Secure Transaction</h3>
+                                <p class="text-gray-500 text-sm leading-relaxed mb-6">
+                                    This transaction is protected by OneUs Secure Payment. Your funds are held until the
+                                    errand is verified as completed.
+                                </p>
+                                <div class="pt-6 border-t border-blue-100">
+                                    <p class="text-[10px] text-gray-400 uppercase font-black tracking-widest mb-1">
+                                        Support Reference</p>
+                                    <p class="font-mono text-xs font-bold text-brand-blue">ZEN-9988221</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 text-center text-gray-400 text-xs">
+                <p>Have issues with this payment? <a href="#" class="text-brand-blue font-bold hover:underline">Contact
+                        Support</a></p>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+
+</html>

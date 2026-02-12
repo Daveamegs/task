@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Task Management</span>
+                </a>
+
+                <a href="admin-invoices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                    <span class="font-medium">Invoices</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Management</span>
+                </a>
+
+                <a href="admin-roles.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-shield-halved w-5"></i>
+                    <span class="font-medium">Role Management</span>
+                </a>
+
+                <a href="admin-agents.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-user-tie w-5"></i>
+                    <span class="font-medium">Agent Management</span>
+                </a>
+
+                <a href="admin-reports.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span class="font-medium">Reports</span>
+                </a>
+
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">System Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div>
+                <h2 class="text-xl font-bold text-brand-blue">Audit Logs</h2>
+                <p class="text-xs text-gray-400 mt-1">Track system security and user activities.</p>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button class="text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-download text-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full space-y-6">
+
+            <!-- Filters -->
+            <div class="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="relative md:col-span-2">
+                        <i
+                            class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" id="searchInput" placeholder="Search Activity, User, IP..."
+                            class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-brand-blue transition-all">
+                    </div>
+                    <select id="actionFilter"
+                        class="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-brand-blue">
+                        <option value="">All Actions</option>
+                        <option value="Login">Login</option>
+                        <option value="Update">Update</option>
+                        <option value="Delete">Delete</option>
+                        <option value="Create">Create</option>
+                    </select>
+                    <input type="date" id="dateFilter"
+                        class="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-brand-blue text-gray-500">
+                </div>
+            </div>
+
+            <!-- Audit Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-400 font-bold">
+                            <th class="px-6 py-4">Timestamp</th>
+                            <th class="px-6 py-4">User</th>
+                            <th class="px-6 py-4">Action</th>
+                            <th class="px-6 py-4">Details</th>
+                            <th class="px-6 py-4">IP Address</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50 text-sm" id="auditTableBody">
+                        <!-- JS Generated -->
+                    </tbody>
+                </table>
+                <div id="noResults" class="hidden p-8 text-center text-gray-400">
+                    <p>No logs found matching your criteria.</p>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex justify-between items-center pt-4">
+                <p class="text-xs text-gray-400">Showing <span class="font-bold text-gray-700" id="showCount">0</span>
+                    of <span class="font-bold text-gray-700" id="totalCount">0</span> entries</p>
+                <div class="flex gap-2">
+                    <button
+                        class="px-3 py-1 bg-white border border-gray-200 rounded text-xs font-bold text-gray-400 hover:text-brand-blue hover:border-brand-blue transition-colors"
+                        disabled>Previous</button>
+                    <button
+                        class="px-3 py-1 bg-white border border-gray-200 rounded text-xs font-bold text-brand-blue hover:bg-blue-50 transition-colors">Next</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const logs = [
+                { id: 1, user: 'Admin User', role: 'System Admin', action: 'Update', details: 'Updated user role for Naveen Kumar', ip: '192.168.1.1', time: '2 mins ago', date: '2024-02-04' },
+                { id: 2, user: 'Sarah Connor', role: 'Ops Manager', action: 'Login', details: 'Successful login', ip: '172.16.0.4', time: '15 mins ago', date: '2024-02-04' },
+                { id: 3, user: 'John Doe', role: 'Field Agent', action: 'Create', details: 'Uploaded report for TSK-9021', ip: '10.0.0.5', time: '1 hour ago', date: '2024-02-04' },
+                { id: 4, user: 'System', role: 'Automated', action: 'Delete', details: 'Purged temporary cache files', ip: '127.0.0.1', time: '3 hours ago', date: '2024-02-04' },
+                { id: 5, user: 'Naveen Kumar', role: 'Client', action: 'Login', details: 'Failed login attempt (Wrong Password)', ip: '203.0.113.42', time: '5 hours ago', date: '2024-02-03' },
+                { id: 6, user: 'Admin User', role: 'System Admin', action: 'Create', details: 'Added new Service Type: Legal Filing', ip: '192.168.1.1', time: '1 day ago', date: '2024-02-03' },
+            ];
+
+            const tableBody = document.getElementById('auditTableBody');
+            const searchInput = document.getElementById('searchInput');
+            const actionFilter = document.getElementById('actionFilter');
+            const dateFilter = document.getElementById('dateFilter');
+            const noResults = document.getElementById('noResults');
+
+            const renderLogs = (data) => {
+                tableBody.innerHTML = '';
+                if (data.length === 0) {
+                    noResults.classList.remove('hidden');
+                    return;
+                }
+                noResults.classList.add('hidden');
+
+                data.forEach(log => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50 transition-colors';
+
+                    let actionBadgeColor = 'bg-gray-100 text-gray-600';
+                    if (log.action === 'Login') actionBadgeColor = 'bg-blue-50 text-brand-blue';
+                    if (log.action === 'Update') actionBadgeColor = 'bg-orange-50 text-orange-600';
+                    if (log.action === 'Delete') actionBadgeColor = 'bg-red-50 text-red-600';
+                    if (log.action === 'Create') actionBadgeColor = 'bg-green-50 text-green-600';
+
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="font-mono text-xs text-gray-500">${log.date}</span>
+                            <div class="text-[10px] text-gray-400 font-bold">${log.time}</div>
+                        </td>
+                         <td class="px-6 py-4">
+                            <div class="font-bold text-gray-900">${log.user}</div>
+                            <div class="text-[10px] text-gray-400">${log.role}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 rounded text-[10px] font-bold uppercase ${actionBadgeColor}">${log.action}</span>
+                        </td>
+                         <td class="px-6 py-4 text-gray-600">
+                             ${log.details}
+                        </td>
+                         <td class="px-6 py-4 font-mono text-xs text-gray-400">
+                            ${log.ip}
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+
+                document.getElementById('showCount').innerText = data.length;
+                document.getElementById('totalCount').innerText = logs.length;
+            };
+
+            const filterLogs = () => {
+                const search = searchInput.value.toLowerCase();
+                const action = actionFilter.value;
+                const date = dateFilter.value;
+
+                const filtered = logs.filter(log => {
+                    const matchesSearch = log.user.toLowerCase().includes(search) || log.details.toLowerCase().includes(search) || log.ip.includes(search);
+                    const matchesAction = action === '' || log.action === action;
+                    const matchesDate = date === '' || log.date === date;
+                    return matchesSearch && matchesAction && matchesDate;
+                });
+
+                renderLogs(filtered);
+            };
+
+            searchInput.addEventListener('input', filterLogs);
+            actionFilter.addEventListener('change', filterLogs);
+            dateFilter.addEventListener('change', filterLogs);
+
+            renderLogs(logs);
+        });
+    </script>
+</body>
+
+</html>

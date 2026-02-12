@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="customer-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity justify-center lg:justify-start"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Platform</h1>
+            </a>
+
+                                    <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="customer-dashboard.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Dashboard</span>
+                </a>
+
+                <a href="customer-create-errand.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-plus-circle w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Create Task</span>
+                </a>
+
+                <a href="customer-tasks.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">View Tasks</span>
+                </a>
+
+                <a href="customer-invoices.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Invoices</span>
+                </a>
+
+                <a href="customer-errand-report.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    
+                    <i class="fa-solid fa-file-export w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Download Reports</span>
+                </a>
+
+                <a href="customer-profile.html"
+                    class="flex items-center gap-3 px-3 lg:px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group justify-center lg:justify-start">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-user-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Profile Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                    U</div>
+                <div>
+                    <p class="text-white text-sm font-bold">User</p>
+                    <p class="text-blue-200 text-xs">Client</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div>
+                <h2 class="text-xl font-bold text-brand-blue">My Profile</h2>
+                <p class="text-xs text-gray-400 mt-1">Manage your account details and preferences.</p>
+            </div>
+            <div class="flex items-center gap-6">
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand-green rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-4xl mx-auto w-full space-y-8">
+
+            <form class="space-y-8" onsubmit="event.preventDefault(); alert('Profile updated!');">
+                <!-- Personal Info -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                    <h3 class="font-bold text-brand-dark border-b border-gray-50 pb-4 mb-6 flex items-center gap-2">
+                        <i class="fa-solid fa-user text-brand-blue"></i> Personal Information
+                    </h3>
+
+                    <div class="flex items-center gap-6 mb-8">
+                        <div
+                            class="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center text-brand-blue text-2xl font-bold border-2 border-white shadow-lg">
+                            NK
+                        </div>
+                        <button
+                            class="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+                            Change Photo
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Full
+                                Name</label>
+                            <input type="text" value="Naveen Kumar"
+                                class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-blue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Email
+                                Address</label>
+                            <input type="email" value="naveen@stallioni.com"
+                                class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-blue bg-gray-100"
+                                readonly>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Phone
+                                Number</label>
+                            <input type="tel" value="+234 800 123 4567"
+                                class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-blue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Default
+                                Location</label>
+                            <input type="text" value="Abuja, Nigeria"
+                                class="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-blue">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                    <h3 class="font-bold text-brand-dark border-b border-gray-50 pb-4 mb-6 flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-brand-blue"></i> Security
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="md:col-span-2">
+                            <div
+                                class="flex justify-between items-center p-4 bg-orange-50 rounded-xl border border-orange-100 mb-4">
+                                <div>
+                                    <p class="text-sm font-bold text-orange-800">Change Password</p>
+                                    <p class="text-xs text-orange-600">Last changed 3 months ago</p>
+                                </div>
+                                <button
+                                    class="px-4 py-2 bg-white text-orange-600 font-bold text-xs rounded-lg shadow-sm hover:bg-orange-100 transition-colors">
+                                    Update
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-4">
+                    <button type="button"
+                        class="px-6 py-3 border border-gray-200 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition-colors">Cancel</button>
+                    <button type="submit"
+                        class="px-8 py-3 bg-brand-green text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:bg-green-600 transition-all">Save
+                        Changes</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</body>
+
+</html>

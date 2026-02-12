@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Login - OneUs Global Services</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { 'brand-blue': '#2E3192', 'brand-dark': '#1e2060' }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border-t-8 border-brand-dark">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-brand-dark mb-2">Manager Portal</h2>
+            <p class="text-gray-500 text-sm">Operations Oversight & Approvals</p>
+        </div>
+
+        <form onsubmit="event.preventDefault(); window.location.href='manager-dashboard.html'" class="space-y-5">
+            <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Manager ID</label>
+                <input type="text"
+                    class="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-brand-dark focus:ring-2 focus:ring-indigo-100 transition-all font-mono text-sm"
+                    placeholder="MGR-XXXX">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Password</label>
+                <input type="password"
+                    class="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-brand-dark focus:ring-2 focus:ring-indigo-100 transition-all font-mono text-sm"
+                    placeholder="••••••••">
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" class="rounded border-gray-300 text-brand-dark focus:ring-brand-dark">
+                    <span class="text-gray-600">Remember session</span>
+                </label>
+                <a href="#" class="text-brand-dark font-bold hover:underline">Reset credential</a>
+            </div>
+
+            <button type="submit"
+                class="w-full bg-brand-dark text-white p-4 rounded-xl font-bold shadow-lg shadow-indigo-900/20 hover:opacity-90 transition-opacity">
+                Secure Login
+            </button>
+        </form>
+
+        <div class="mt-8 pt-6 border-t border-gray-100 text-center">
+            <a href="index.html" class="text-xs text-gray-400 hover:text-gray-600">&larr; Back to Portal Selection</a>
+        </div>
+    </div>
+
+</body>
+
+</html>

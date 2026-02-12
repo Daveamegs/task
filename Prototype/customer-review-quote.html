@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Quote - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { 'brand-blue': '#2E3192', 'brand-green': '#22c55e' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-2xl animate-fade-in border border-gray-100">
+
+        <div class="flex justify-between items-start mb-8 border-b border-gray-50 pb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-brand-blue">Quote Received</h1>
+                <p class="text-gray-500 text-sm mt-1">Review the details from OneUs Admin</p>
+            </div>
+            <div class="bg-blue-50 text-brand-blue px-3 py-1 rounded-lg text-xs font-bold uppercase">
+                #TSK-NEW
+            </div>
+        </div>
+
+        <div class="bg-blue-50/50 rounded-2xl p-6 border border-blue-100 mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-gray-600 font-medium">Service</span>
+                <span class="font-bold text-gray-900">Event Representation</span>
+            </div>
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-gray-600 font-medium">Location</span>
+                <span class="font-bold text-gray-900">Kano State</span>
+            </div>
+
+            <div class="border-t border-blue-200/50 my-4"></div>
+
+            <div class="flex justify-between items-center mt-4">
+                <span class="text-gray-600">Base Fee</span>
+                <span class="font-bold text-gray-900">₦35,000.00</span>
+            </div>
+            <div class="flex justify-between items-center mt-2">
+                <span class="text-gray-600">Logistics</span>
+                <span class="font-bold text-gray-900">₦15,000.00</span>
+            </div>
+
+            <div class="border-t border-blue-200 my-4"></div>
+
+            <div class="flex justify-between items-center">
+                <span class="text-lg font-bold text-brand-blue">Total Amount</span>
+                <span class="text-3xl font-black text-brand-blue">₦50,000.00</span>
+            </div>
+        </div>
+
+        <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 mb-8">
+            <h4 class="text-xs font-bold text-gray-400 uppercase mb-2">Admin Note</h4>
+            <p class="text-sm text-gray-600 italic">"Includes full day attendance and high-res photo report as
+                requested."</p>
+        </div>
+
+        <div class="flex gap-4">
+            <a href="customer-tasks.html"
+                class="flex-1 py-4 rounded-xl font-bold text-gray-500 border border-gray-200 text-center hover:bg-gray-50 transition-colors">
+                Decline / Discuss
+            </a>
+            <a href="customer-payment.html"
+                class="flex-1 bg-brand-blue text-white py-4 rounded-xl font-bold shadow-lg shadow-blue-900/20 text-center hover:opacity-90 transition-opacity">
+                Approve & Pay <i class="fa-solid fa-check ml-2"></i>
+            </a>
+        </div>
+
+    </div>
+
+</body>
+
+</html>

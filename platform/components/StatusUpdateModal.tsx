@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
 
 interface StatusUpdateModalProps {
@@ -52,7 +52,7 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
 
     const { data: { user } } = await supabase.auth.getUser();
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("tasks")
       .update({ status: selectedStatus })
       .eq("id", taskId);
@@ -63,7 +63,7 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
       return;
     }
 
-    await supabase.from("task_status_history").insert({
+    await supabaseAdmin.from("task_status_history").insert({
       task_id: taskId,
       status: selectedStatus,
       changed_by: user?.id,

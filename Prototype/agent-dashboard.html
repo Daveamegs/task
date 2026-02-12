@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Dashboard - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+            <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="agent-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Agent</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="agent-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class='absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full'></div>
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium">Overview</span>
+                </a>
+
+                <a href="agent-tasks.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span class="font-medium">My Tasks</span>
+                </a>
+
+                <a href="agent-notifications.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    
+                    <i class="fa-solid fa-bell w-5 text-center"></i>
+                    <span class="font-medium">Notifications</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Agent</p>
+                    <p class="text-blue-200 text-xs">Field Agent</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header
+            class="bg-white/80 backdrop-blur-md border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Dashboard</h2>
+                <p class="text-xs text-gray-400">Welcome back, John!</p>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <!-- Notification Dropdown Target -->
+                <div class="relative group">
+                    <button
+                        class="relative w-10 h-10 rounded-full bg-white border border-gray-100 text-gray-400 hover:text-brand-blue hover:shadow-md transition-all flex items-center justify-center">
+                        <i class="fa-regular fa-bell"></i>
+                        <span
+                            class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+                    <!-- Dropdown -->
+                    <div
+                        class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-100 hidden group-hover:block p-4 z-50 animate-fade-in">
+                        <h4 class="text-sm font-bold text-gray-900 mb-3">Notifications</h4>
+                        <div class="space-y-3">
+                            <div class="flex gap-3 items-start border-b border-gray-50 pb-2">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center text-xs flex-shrink-0">
+                                    <i class="fa-solid fa-file-invoice"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-gray-800">New Task Assigned</p>
+                                    <p class="text-[10px] text-gray-400">Admin assigned "Doc Verification" to you.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3 items-start">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xs flex-shrink-0">
+                                    <i class="fa-solid fa-clock"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-gray-800">Task Overdue</p>
+                                    <p class="text-[10px] text-gray-400">"Property Inspection" is pending.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-gray-50">
+                            <a href="agent-notifications.html"
+                                class="text-xs font-bold text-brand-blue hover:underline w-full text-center block">View
+                                All Notifications</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8 max-w-7xl mx-auto w-full">
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Stat Card 1 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden group">
+                    <div
+                        class="absolute right-0 top-0 h-full w-1 bg-brand-blue opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-blue-50 text-brand-blue rounded-lg">
+                            <i class="fa-solid fa-clipboard-check"></i>
+                        </div>
+                        <span class="text-xs font-bold text-green-500 flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-trend-up"></i> +12%
+                        </span>
+                    </div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Completed Tasks</p>
+                    <p class="text-3xl font-black text-gray-900">142</p>
+                </div>
+
+                <!-- Stat Card 2 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden group">
+                    <div
+                        class="absolute right-0 top-0 h-full w-1 bg-orange-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-orange-50 text-orange-500 rounded-lg">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Pending Tasks</p>
+                    <p class="text-3xl font-black text-gray-900">5</p>
+                </div>
+
+                <!-- Stat Card 3 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden group">
+                    <div
+                        class="absolute right-0 top-0 h-full w-1 bg-yellow-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-yellow-50 text-yellow-500 rounded-lg">
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Average Rating</p>
+                    <p class="text-3xl font-black text-gray-900">4.8</p>
+                </div>
+            </div>
+
+            <!-- Charts & Notifications Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Weekly Activity Chart -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <h3 class="text-sm font-bold text-gray-900 mb-6">Weekly Activity</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="weeklyActivityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Notifications Widget (New) -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-sm font-bold text-gray-900">Recent Alerts</h3>
+                        <a href="agent-notifications.html"
+                            class="text-[10px] font-bold text-brand-blue hover:underline">View All</a>
+                    </div>
+                    <div id="recentNotificationsList" class="space-y-4 flex-1">
+                        <!-- Dynamic items -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completion Rate (Wide) -->
+            <div
+                class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center justify-center">
+                <h3 class="text-sm font-bold text-gray-900 mb-6 w-full text-left">Task Completion Rate</h3>
+                <div class="flex flex-col md:flex-row items-center gap-12 w-full justify-center">
+                    <div class="relative h-48 w-48">
+                        <canvas id="completionRateChart"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
+                            <span class="text-2xl font-black text-gray-900">92%</span>
+                            <span class="text-[10px] text-gray-400 uppercase font-bold">On Time</span>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-4 h-4 rounded bg-brand-blue"></div>
+                            <div>
+                                <p class="text-xs font-bold text-gray-900">Completed On Time</p>
+                                <p class="text-[10px] text-gray-500">131 tasks delivered before deadline</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-4 h-4 rounded bg-gray-200"></div>
+                            <div>
+                                <p class="text-xs font-bold text-gray-900">Pending/Delayed</p>
+                                <p class="text-[10px] text-gray-500">11 tasks require attention</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Tasks List -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-50">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-900">Active Tasks</h3>
+                        <a href="agent-tasks.html" class="text-xs font-bold text-brand-blue hover:text-brand-dark">View
+                            All</a>
+                    </div>
+                    <!-- Filters -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="relative md:col-span-2">
+                            <i
+                                class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="taskSearchInput" placeholder="Search tasks or clients..."
+                                class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-blue-500 transition-all">
+                        </div>
+                        <select id="statusFilterSelect"
+                            class="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                            <option value="">All Statuses</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Assigned">Assigned</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Tasks Grid -->
+                <div id="tasksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+                    <!-- JS Generated Cards -->
+                </div>
+
+                <div id="noTasksResults" class="hidden px-6 py-12 text-center text-gray-400">
+                    <i class="fa-solid fa-magnifying-glass text-3xl mb-3 text-gray-200"></i>
+                    <p class="font-bold text-gray-500">No matching tasks found</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Chart Configuration -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Agent Tasks Data
+            // Agent Tasks Data with History
+            const tasks = [
+                {
+                    id: 'TSK-9021',
+                    task: 'Document Verification',
+                    clientName: 'Naveen Kumar',
+                    clientInitials: 'NK',
+                    deadline: 'Today, 5:00 PM',
+                    deadlineClass: 'text-orange-600',
+                    status: 'In Progress',
+                    statusClass: 'text-blue-600',
+                    progress: 60,
+                    barColor: 'bg-blue-500',
+                    history: [
+                        { status: 'Assigned', date: 'Feb 1, 09:00 AM', note: 'Task assigned to agent' },
+                        { status: 'In Progress', date: 'Feb 1, 11:30 AM', note: 'Agent started verification' },
+                        { status: 'Update', date: 'Feb 2, 10:00 AM', note: 'Contacting university registry' }
+                    ]
+                },
+                {
+                    id: 'TSK-8832',
+                    task: 'Property Inspection',
+                    clientName: 'Sarah Johnson',
+                    clientInitials: 'SJ',
+                    deadline: 'Tomorrow',
+                    deadlineClass: 'text-gray-600',
+                    status: 'Assigned',
+                    statusClass: 'text-gray-400',
+                    progress: 0,
+                    barColor: 'bg-gray-300',
+                    history: [
+                        { status: 'Assigned', date: 'Feb 1, 02:00 PM', note: 'Scheduled for site visit' }
+                    ]
+                },
+                {
+                    id: 'TSK-8801',
+                    task: 'Business Registration',
+                    clientName: 'Amit Patel',
+                    clientInitials: 'AP',
+                    deadline: 'Wed, Feb 5',
+                    deadlineClass: 'text-gray-600',
+                    status: 'Completed',
+                    statusClass: 'text-green-600',
+                    progress: 100,
+                    barColor: 'bg-green-500',
+                    history: [
+                        { status: 'Assigned', date: 'Jan 25, 10:00 AM', note: 'CAC Filing started' },
+                        { status: 'In Progress', date: 'Jan 27, 03:00 PM', note: 'Documents submitted to registrar' },
+                        { status: 'Completed', date: 'Feb 1, 11:00 AM', note: 'Registration certificate issued' }
+                    ]
+                }
+            ];
+
+            const gridContainer = document.getElementById('tasksGrid');
+            const noResults = document.getElementById('noTasksResults');
+            const searchInput = document.getElementById('taskSearchInput');
+            const statusFilter = document.getElementById('statusFilterSelect');
+
+            // Render cards
+            const renderCards = (data) => {
+                gridContainer.innerHTML = '';
+                if (data.length === 0) {
+                    noResults.classList.remove('hidden');
+                    return;
+                }
+                noResults.classList.add('hidden');
+
+                data.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all p-5 flex flex-col group';
+                    card.onclick = (e) => {
+                        if (e.target.closest('button')) return;
+                        window.location.href = `agent-task-details.html?id=${item.id}`;
+                    };
+                    card.style.cursor = 'pointer';
+
+                    let historyHtml = [...item.history].reverse().map((h, index) => `
+                        <div class="flex gap-3 relative pb-3 last:pb-0">
+                            ${index < item.history.length - 1 ? '<div class="absolute left-[9px] top-5 bottom-0 w-0.5 bg-gray-100"></div>' : ''}
+                            <div class="w-[20px] h-[20px] rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center flex-shrink-0 z-10 transition-colors">
+                                <div class="w-1.5 h-1.5 rounded-full ${index === 0 ? 'bg-brand-blue animate-pulse' : 'bg-gray-300'}"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between items-center mb-0.5">
+                                    <p class="text-[10px] font-bold text-gray-800 truncate">${h.status}</p>
+                                    <p class="text-[9px] font-bold text-gray-400 whitespace-nowrap ml-2">${h.date}</p>
+                                </div>
+                                <p class="text-[9px] text-gray-500 leading-tight">${h.note}</p>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center text-xs font-bold">
+                                ${item.clientInitials}
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] uppercase font-bold text-gray-400">${item.id}</span>
+                                <p class="${item.deadlineClass} text-[10px] font-bold mt-1">${item.deadline}</p>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h4 class="font-bold text-gray-900 text-sm group-hover:text-brand-blue transition-colors mb-1">${item.task}</h4>
+                            <p class="text-xs text-gray-500">Client: <span class="font-bold text-gray-700">${item.clientName}</span></p>
+                        </div>
+
+                        <div class="mb-5">
+                            <div class="flex justify-between items-center mb-1.5 text-[10px] font-bold">
+                                <span class="${item.statusClass}">${item.status}</span>
+                                <span class="text-gray-400 font-mono">${item.progress}%</span>
+                            </div>
+                            <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                                <div class="${item.barColor} h-full rounded-full transition-all duration-1000" style="width: ${item.progress}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto border-t border-gray-50 pt-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Task Timeline</span>
+                                <i class="fa-solid fa-clock-rotate-left text-[10px] text-gray-200"></i>
+                            </div>
+                            <div class="space-y-0 max-h-32 overflow-y-auto pr-1">
+                                ${historyHtml}
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-gray-50 flex justify-end">
+                            <button class="text-[10px] font-bold text-brand-blue flex items-center gap-1 group-hover:underline">
+                                Details <i class="fa-solid fa-arrow-right text-[8px]"></i>
+                            </button>
+                        </div>
+                    `;
+                    gridContainer.appendChild(card);
+                });
+            };
+
+            // Filter logic
+            const filterTasks = () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                const statusTerm = statusFilter.value;
+
+                const filtered = tasks.filter(item => {
+                    const matchesSearch = searchTerm === '' ||
+                        item.id.toLowerCase().includes(searchTerm) ||
+                        item.task.toLowerCase().includes(searchTerm) ||
+                        item.clientName.toLowerCase().includes(searchTerm);
+                    const matchesStatus = statusTerm === '' || item.status === statusTerm;
+                    return matchesSearch && matchesStatus;
+                });
+
+                renderCards(filtered);
+            };
+
+            // Event listeners
+            searchInput.addEventListener('input', filterTasks);
+            statusFilter.addEventListener('change', filterTasks);
+
+            // Initial render
+            renderCards(tasks);
+
+            // Weekly Activity Chart
+            const ctxActivity = document.getElementById('weeklyActivityChart').getContext('2d');
+            new Chart(ctxActivity, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Tasks Completed',
+                        data: [12, 19, 3, 5, 2, 3, 10],
+                        backgroundColor: '#2E3192',
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#1e2060'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                display: true,
+                                borderDash: [2, 2],
+                                color: '#f3f4f6'
+                            }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // Completion Rate Chart
+            const ctxRate = document.getElementById('completionRateChart').getContext('2d');
+            new Chart(ctxRate, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Pending'],
+                    datasets: [{
+                        data: [92, 8],
+                        backgroundColor: ['#2E3192', '#f3f4f6'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '80%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+
+            // 2. Notifications Logic
+            const notifications = [
+                {
+                    id: 1,
+                    title: 'New Task Assigned',
+                    description: 'Admin assigned "Doc Verification" to you.',
+                    time: '30 mins ago',
+                    icon: 'fa-file-invoice',
+                    iconBg: 'bg-blue-50',
+                    iconColor: 'text-brand-blue',
+                    read: false,
+                    urgent: true
+                },
+                {
+                    id: 2,
+                    title: 'Task Overdue',
+                    description: '"Property Inspection" for SJ is pending.',
+                    time: '2 hours ago',
+                    icon: 'fa-clock',
+                    iconBg: 'bg-orange-50',
+                    iconColor: 'text-orange-500',
+                    read: false,
+                    urgent: true
+                },
+                {
+                    id: 3,
+                    title: 'Client Message',
+                    description: 'Naveen Kumar sent a new document.',
+                    time: '5 hours ago',
+                    icon: 'fa-comment-dots',
+                    iconBg: 'bg-purple-50',
+                    iconColor: 'text-purple-600',
+                    read: true,
+                    urgent: false
+                }
+            ];
+
+            const renderNotifications = () => {
+                // Widget
+                const widgetList = document.getElementById('recentNotificationsList');
+                if (widgetList) {
+                    widgetList.innerHTML = notifications.slice(0, 3).map(notif => `
+                        <div class="flex gap-3 items-start p-3 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer group">
+                            <div class="w-8 h-8 rounded-lg ${notif.iconBg} ${notif.iconColor} flex items-center justify-center text-xs flex-shrink-0">
+                                <i class="fa-solid ${notif.icon}"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between items-start">
+                                    <p class="text-xs font-bold text-gray-900 truncate">${notif.title}</p>
+                                    ${notif.urgent ? '<span class="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>' : ''}
+                                </div>
+                                <p class="text-[10px] text-gray-500 truncate mt-0.5">${notif.description}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Header Dropdown
+                const dropdownList = document.querySelector('.group-hover\\:block .space-y-3');
+                if (dropdownList) {
+                    dropdownList.innerHTML = notifications.slice(0, 3).map(notif => `
+                        <div class="flex gap-3 items-start border-b border-gray-50 pb-2">
+                            <div class="w-8 h-8 rounded-full ${notif.iconBg} ${notif.iconColor} flex items-center justify-center text-xs flex-shrink-0">
+                                <i class="fa-solid ${notif.icon}"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-gray-800">${notif.title}</p>
+                                <p class="text-[10px] text-gray-400">${notif.description}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            };
+
+            renderNotifications();
+        });
+    </script>
+</body>
+
+</html>

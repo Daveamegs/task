@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Directory - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <div class="p-6 flex items-center gap-3">
+                <div
+                    class="w-8 h-8 bg-brand-green rounded-lg flex items-center justify-center text-white font-bold text-lg">
+                    1</div>
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </div>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Task Management</span>
+                </a>
+
+                <a href="admin-invoices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                    <span class="font-medium">Invoices</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Management</span>
+                </a>
+
+                <a href="admin-roles.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-shield-halved w-5"></i>
+                    <span class="font-medium">Role Management</span>
+                </a>
+
+                <a href="admin-agents.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-user-tie w-5"></i>
+                    <span class="font-medium">Agent Management</span>
+                </a>
+
+                <a href="admin-reports.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span class="font-medium">Reports</span>
+                </a>
+
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">System Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <h2 class="text-xl font-bold text-brand-blue">User Directory</h2>
+
+            <div class="flex items-center gap-6">
+                <a href="admin-create-user.html"
+                    class="bg-brand-blue hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors inline-block">
+                    <i class="fa-solid fa-user-plus mr-2"></i> Add User
+                </a>
+
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand-green rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <!-- Filters -->
+                <div
+                    class="p-6 border-b border-gray-50 flex flex-col sm:flex-row justify-between items-center bg-gray-50/30 gap-4">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <div id="bulkUserActions"
+                            class="hidden flex items-center gap-2 mr-4 bg-blue-50 p-2 rounded-xl border border-blue-100 animate-fade-in">
+                            <span class="text-[10px] font-bold text-brand-blue uppercase px-2">Bulk:</span>
+                            <button onclick="bulkDeactivate()"
+                                class="text-[10px] font-bold text-orange-600 hover:bg-orange-100 px-3 py-1.5 rounded-lg transition-colors">Deactivate</button>
+                            <button onclick="bulkDeleteUsers()"
+                                class="text-[10px] font-bold text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors">Delete</button>
+                        </div>
+                        <button class="px-4 py-2 bg-brand-blue text-white rounded-xl text-xs font-bold shadow-sm">All
+                            Users</button>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50">Clients</button>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50">Agents</button>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50">Managers</button>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50">Admins</button>
+                        <div class="h-8 w-px bg-gray-200 mx-2 hidden sm:block"></div>
+                        <select
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50 focus:outline-none cursor-pointer">
+                            <option>Sort By: Name</option>
+                            <option>Sort By: Newest</option>
+                            <option>Sort By: Role</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center bg-white border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-64">
+                        <i class="fa-solid fa-search text-gray-400 mr-2 text-xs"></i>
+                        <input type="text" placeholder="Search name or email..."
+                            class="text-xs w-full focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr
+                                class="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-400 tracking-wider font-bold">
+                                <th class="px-6 py-4 w-10">
+                                    <input type="checkbox" id="selectAllUsers"
+                                        class="w-4 h-4 rounded border-gray-300 text-brand-blue focus:ring-brand-blue cursor-pointer">
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        User
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4">Role</th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Status
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Joined Date
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 text-sm">
+                            <tr class="user-row hover:bg-gray-50/50 transition-colors" data-role="Client"
+                                data-joined="2024-10-20" data-name="Naveen Kumar">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold">
+                                            NK</div>
+                                        <div>
+                                            <p class="font-bold text-gray-900">Naveen Kumar</p>
+                                            <p class="text-xs text-gray-400">naveen@stallioni.com</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">Client</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">Active</span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">Oct 20, 2024</td>
+                                <td class="px-6 py-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="admin-user-tasks.html" title="View Tasks"
+                                            class="text-gray-400 hover:text-brand-green transition-colors p-1">
+                                            <i class="fa-solid fa-list-check"></i>
+                                        </a>
+                                        <a href="admin-edit-user.html" title="Edit Profile"
+                                            class="text-gray-400 hover:text-brand-blue transition-colors p-1">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="user-row hover:bg-gray-50/50 transition-colors" data-role="Agent"
+                                data-joined="2024-09-15" data-name="Maxwell K.">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-700 font-bold">
+                                            MK</div>
+                                        <div>
+                                            <p class="font-bold text-gray-900">Maxwell K.</p>
+                                            <p class="text-xs text-gray-400">maxwell@oneus.com</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">Agent</td>
+                                <td class="px-6 py-4">
+                                    <span
+                                        class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">Active</span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">Sep 15, 2024</td>
+                                <td class="px-6 py-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="admin-user-tasks.html" title="View Tasks"
+                                            class="text-gray-400 hover:text-brand-green transition-colors p-1">
+                                            <i class="fa-solid fa-list-check"></i>
+                                        </a>
+                                        <a href="admin-edit-user.html" title="Edit Profile"
+                                            class="text-gray-400 hover:text-brand-blue transition-colors p-1">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="user-row hover:bg-gray-50/50 transition-colors" data-role="Admin"
+                                data-joined="2024-09-12" data-name="Admin User">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                                            AU</div>
+                                        <div>
+                                            <p class="font-bold text-gray-900">Admin User</p>
+                                            <p class="text-xs text-gray-400">admin@oneus.com</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">Admin</td>
+                                <td class="px-6 py-4">
+                                    <span class="text-green-600 font-bold flex items-center gap-1 text-xs">
+                                        <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span> Active
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">Sep 12, 2024</td>
+                                <td class="px-6 py-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="admin-user-tasks.html" title="View Tasks"
+                                            class="text-gray-400 hover:text-brand-green transition-colors p-1">
+                                            <i class="fa-solid fa-list-check"></i>
+                                        </a>
+                                        <a href="admin-edit-user.html" title="Edit Profile"
+                                            class="text-gray-400 hover:text-brand-blue transition-colors p-1">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="p-4 border-t border-gray-50 flex justify-between items-center text-xs text-gray-500">
+                    <span id="user-count">Showing 1-3 of 3 users</span>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-50"
+                            disabled>Previous</button>
+                        <button class="px-3 py-1 border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-50"
+                            disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Notification Dropdown -->
+    <div id="notification-dropdown"
+        class="hidden absolute right-8 top-16 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+        <div class="p-4 border-b border-gray-50 flex justify-between items-center">
+            <h3 class="font-bold text-brand-blue">Notifications</h3>
+            <span class="text-[10px] bg-brand-green text-white px-2 py-0.5 rounded-full">2 New</span>
+        </div>
+        <div class="max-h-96 overflow-y-auto">
+            <div class="p-4 border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors">
+                <p class="text-xs font-bold text-gray-900">New User Registered</p>
+                <p class="text-[10px] text-gray-500 mt-1">Naveen Kumar has joined as a Client.</p>
+                <p class="text-[8px] text-gray-400 mt-2">2 minutes ago</p>
+            </div>
+            <div class="p-4 border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors">
+                <p class="text-xs font-bold text-gray-900">Payment Confirmed</p>
+                <p class="text-[10px] text-gray-500 mt-1">Errand #ERR-1029 payment was successful.</p>
+                <p class="text-[8px] text-gray-400 mt-2">1 hour ago</p>
+            </div>
+        </div>
+        <div class="p-3 text-center border-t border-gray-50">
+            <button class="text-[10px] font-bold text-brand-blue hover:underline">View All Notifications</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.querySelector('input[placeholder="Search name or email..."]');
+            const sortSelect = document.querySelector('select');
+            const filterButtons = document.querySelectorAll('.flex.flex-wrap.gap-2 button');
+            const tableBody = document.querySelector('tbody');
+            const notificationBtn = document.querySelector('button .fa-bell').parentElement;
+            const notificationDropdown = document.getElementById('notification-dropdown');
+            const userCount = document.getElementById('user-count');
+
+            // Master User Database
+            const allUsers = [
+                { id: 'USR-9201', name: 'Naveen Kumar', email: 'naveen@stallioni.com', role: 'Client', joined: '2026-02-01', status: 'Active', bg: 'bg-blue-100', text: 'text-brand-blue', initials: 'NK' },
+                { id: 'USR-CORP1', name: 'Starlight Corp', email: 'admin@starlight.ng', role: 'Corporate', joined: '2024-12-01', status: 'Active', bg: 'bg-orange-100', text: 'text-orange-700', initials: 'SC' },
+                { id: 'USR-CORP2', name: 'Global Logistics', email: 'ops@global.com', role: 'Corporate', joined: '2025-01-10', status: 'Active', bg: 'bg-blue-100', text: 'text-blue-700', initials: 'GL' },
+                { id: 'USR-AG01', name: 'John Doe', email: 'john.doe@oneus.com', role: 'Agent', joined: '2024-09-15', status: 'Active', bg: 'bg-purple-100', text: 'text-purple-700', initials: 'JD' },
+                { id: 'USR-AG02', name: 'Sarah Johnson', email: 'sarah.j@oneus.com', role: 'Agent', joined: '2024-11-05', status: 'Active', bg: 'bg-purple-100', text: 'text-purple-700', initials: 'SJ' },
+                { id: 'USR-AG03', name: 'Maxwell K.', email: 'maxwell@oneus.com', role: 'Agent', joined: '2024-08-22', status: 'Active', bg: 'bg-purple-100', text: 'text-purple-700', initials: 'MK' },
+                { id: 'USR-MG01', name: 'Sarah Connor', email: 'sarah.connor@oneus.com', role: 'Manager', joined: '2024-07-10', status: 'Active', bg: 'bg-indigo-100', text: 'text-indigo-700', initials: 'SC' },
+                { id: 'USR-MG02', name: 'Michael Chen', email: 'michael.c@oneus.com', role: 'Manager', joined: '2024-09-01', status: 'Active', bg: 'bg-indigo-100', text: 'text-indigo-700', initials: 'MC' },
+                { id: 'USR-ADM1', name: 'Admin User', email: 'admin@oneus.com', role: 'Admin', joined: '2024-09-12', status: 'Active', bg: 'bg-green-100', text: 'text-green-700', initials: 'AU' },
+                { id: 'USR-ADM2', name: 'David Smith', email: 'david@oneus.com', role: 'Admin', joined: '2024-08-20', status: 'Active', bg: 'bg-green-100', text: 'text-green-700', initials: 'DS' }
+            ];
+
+            const renderTable = (users) => {
+                tableBody.innerHTML = '';
+                users.forEach(u => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50/50 transition-colors';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">
+                            <input type="checkbox" class="user-checkbox w-4 h-4 rounded border-gray-300 text-brand-blue focus:ring-brand-blue cursor-pointer" data-id="${u.id}" onclick="event.stopPropagation(); updateBulkUserUI();">
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full ${u.bg} flex items-center justify-center ${u.text} font-bold">
+                                    ${u.initials}
+                                </div>
+                                <div>
+                                    <p class="font-bold text-gray-900">${u.name}</p>
+                                    <p class="text-xs text-gray-400">${u.email}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600">${u.role}</td>
+                        <td class="px-6 py-4">
+                            <span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">${u.status}</span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600">${new Date(u.joined).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="admin-user-tasks.html?id=${u.id}" title="View Tasks" class="text-gray-400 hover:text-brand-green transition-colors p-1">
+                                    <i class="fa-solid fa-list-check"></i>
+                                </a>
+                                <a href="admin-edit-user.html?id=${u.id}" title="Edit Profile" class="text-gray-400 hover:text-brand-blue transition-colors p-1">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                            </div>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                userCount.textContent = `Showing 1-${users.length} of ${users.length} users`;
+            };
+
+
+            let currentFilter = 'All Users'; // Track current filter
+
+            const filterAndSort = () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                const sortBy = sortSelect.value;
+
+                let filtered = allUsers.filter(u => {
+                    const matchesSearch = u.name.toLowerCase().includes(searchTerm) || u.email.toLowerCase().includes(searchTerm);
+
+                    let matchesFilter = false;
+                    if (currentFilter === 'All Users') {
+                        matchesFilter = true;
+                    } else if (currentFilter === 'Clients') {
+                        matchesFilter = (u.role === 'Client' || u.role === 'Corporate');
+                    } else if (currentFilter === 'Agents') {
+                        matchesFilter = (u.role === 'Agent');
+                    } else if (currentFilter === 'Managers') {
+                        matchesFilter = (u.role === 'Manager');
+                    } else if (currentFilter === 'Admins') {
+                        matchesFilter = (u.role === 'Admin');
+                    }
+
+                    return matchesSearch && matchesFilter;
+                });
+
+                filtered.sort((a, b) => {
+                    if (sortBy.includes('Name')) return a.name.localeCompare(b.name);
+                    if (sortBy.includes('Newest')) return new Date(b.joined) - new Date(a.joined);
+                    if (sortBy.includes('Role')) return a.role.localeCompare(b.role);
+                    return 0;
+                });
+
+                renderTable(filtered);
+            };
+
+            // Event Listeners
+            searchInput.addEventListener('input', filterAndSort);
+            sortSelect.addEventListener('change', filterAndSort);
+
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Update current filter based on button text
+                    const btnText = btn.textContent.trim();
+                    if (btnText.includes('All')) {
+                        currentFilter = 'All Users';
+                    } else if (btnText.includes('Clients')) {
+                        currentFilter = 'Clients';
+                    } else if (btnText.includes('Agents')) {
+                        currentFilter = 'Agents';
+                    } else if (btnText.includes('Managers')) {
+                        currentFilter = 'Managers';
+                    } else if (btnText.includes('Admins')) {
+                        currentFilter = 'Admins';
+                    }
+
+                    // Update button styles
+                    filterButtons.forEach(b => {
+                        b.classList.remove('bg-brand-blue', 'text-white');
+                        b.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+                    });
+                    btn.classList.add('bg-brand-blue', 'text-white');
+                    btn.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+
+                    // Apply filter
+                    filterAndSort();
+                });
+            });
+
+            // Notification toggle
+            notificationBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                notificationDropdown.classList.toggle('hidden');
+            });
+            document.addEventListener('click', () => notificationDropdown.classList.add('hidden'));
+            notificationDropdown.addEventListener('click', (e) => e.stopPropagation());
+
+            // Select All Logic
+            const selectAllUsers = document.getElementById('selectAllUsers');
+            const bulkUserActions = document.getElementById('bulkUserActions');
+
+            selectAllUsers.addEventListener('change', () => {
+                const checkboxes = document.querySelectorAll('.user-checkbox');
+                checkboxes.forEach(cb => cb.checked = selectAllUsers.checked);
+                updateBulkUserUI();
+            });
+
+            window.updateBulkUserUI = () => {
+                const checkboxes = document.querySelectorAll('.user-checkbox');
+                const checkedCount = document.querySelectorAll('.user-checkbox:checked').length;
+
+                if (checkedCount > 0) {
+                    bulkUserActions.classList.remove('hidden');
+                    bulkUserActions.classList.add('flex');
+                } else {
+                    bulkUserActions.classList.add('hidden');
+                    bulkUserActions.classList.remove('flex');
+                }
+
+                if (checkboxes.length > 0 && checkedCount === checkboxes.length) {
+                    selectAllUsers.checked = true;
+                    selectAllUsers.indeterminate = false;
+                } else if (checkedCount > 0) {
+                    selectAllUsers.checked = false;
+                    selectAllUsers.indeterminate = true;
+                } else {
+                    selectAllUsers.checked = false;
+                    selectAllUsers.indeterminate = false;
+                }
+            };
+
+            window.bulkDeactivate = () => {
+                const checked = document.querySelectorAll('.user-checkbox:checked');
+                if (confirm(`Deactivate ${checked.length} users?`)) {
+                    checked.forEach(cb => {
+                        const user = allUsers.find(u => u.id === cb.dataset.id);
+                        if (user) user.status = 'Inactive';
+                    });
+                    renderTable(allUsers);
+                    updateBulkUserUI();
+                }
+            };
+
+            window.bulkDeleteUsers = () => {
+                const checked = document.querySelectorAll('.user-checkbox:checked');
+                if (confirm(`Permanently delete ${checked.length} users?`)) {
+                    const idsToDelete = Array.from(checked).map(cb => cb.dataset.id);
+                    for (let i = allUsers.length - 1; i >= 0; i--) {
+                        if (idsToDelete.includes(allUsers[i].id)) {
+                            allUsers.splice(i, 1);
+                        }
+                    }
+                    renderTable(allUsers);
+                    updateBulkUserUI();
+                }
+            };
+
+            // Initial Render
+            renderTable(allUsers);
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import AdminStatsCard from "../components/AdminStatsCard";
 
@@ -51,18 +51,19 @@ const ManagerTeam: React.FC = () => {
           completed_tasks: 0,
         }));
 
-        // Load task counts
+        // Load task counts via task_assignments
         if (list.length > 0) {
-          const { data: tasks } = await supabase
-            .from("tasks")
-            .select("assigned_agent_id, status")
-            .in("assigned_agent_id", list.map((a) => a.id));
+          const { data: assignments } = await supabaseAdmin
+            .from("task_assignments")
+            .select("agent_id, tasks:task_id ( status )")
+            .in("agent_id", list.map((a) => a.id));
 
-          (tasks || []).forEach((t: any) => {
-            const agent = list.find((a) => a.id === t.assigned_agent_id);
+          (assignments || []).forEach((a: any) => {
+            const agent = list.find((ag) => ag.id === a.agent_id);
             if (!agent) return;
-            if (["Assigned", "In Progress"].includes(t.status)) agent.active_tasks++;
-            if (t.status === "Completed") agent.completed_tasks++;
+            const status = a.tasks?.status;
+            if (["Assigned", "In Progress"].includes(status)) agent.active_tasks++;
+            if (status === "Completed") agent.completed_tasks++;
           });
         }
 
@@ -86,17 +87,18 @@ const ManagerTeam: React.FC = () => {
         completed_tasks: 0,
       }));
 
-      // Load task counts
-      const { data: tasks } = await supabase
-        .from("tasks")
-        .select("assigned_agent_id, status")
-        .in("assigned_agent_id", agentIds);
+      // Load task counts via task_assignments
+      const { data: taskAssignments } = await supabaseAdmin
+        .from("task_assignments")
+        .select("agent_id, tasks:task_id ( status )")
+        .in("agent_id", agentIds);
 
-      (tasks || []).forEach((t: any) => {
-        const agent = list.find((a) => a.id === t.assigned_agent_id);
+      (taskAssignments || []).forEach((a: any) => {
+        const agent = list.find((ag) => ag.id === a.agent_id);
         if (!agent) return;
-        if (["Assigned", "In Progress"].includes(t.status)) agent.active_tasks++;
-        if (t.status === "Completed") agent.completed_tasks++;
+        const status = a.tasks?.status;
+        if (["Assigned", "In Progress"].includes(status)) agent.active_tasks++;
+        if (status === "Completed") agent.completed_tasks++;
       });
 
       setAgents(list);
@@ -126,13 +128,23 @@ const ManagerTeam: React.FC = () => {
 
   const openAgentDetail = async (agent: AgentRow) => {
     setViewAgent(agent);
-    const { data } = await supabase
-      .from("tasks")
-      .select("id, service_type, status, location, created_at")
-      .eq("assigned_agent_id", agent.id)
-      .order("created_at", { ascending: false })
-      .limit(10);
-    setAgentTasks(data || []);
+    const { data: assignments } = await supabaseAdmin
+      .from("task_assignments")
+      .select("task_id")
+      .eq("agent_id", agent.id);
+
+    if (assignments && assignments.length > 0) {
+      const taskIds = assignments.map((a: any) => a.task_id);
+      const { data } = await supabaseAdmin
+        .from("tasks")
+        .select("id, service_type, status, location, created_at")
+        .in("id", taskIds)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      setAgentTasks(data || []);
+    } else {
+      setAgentTasks([]);
+    }
   };
 
   return (

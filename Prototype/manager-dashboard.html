@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard - OneUs Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060', // Darker blue for manager theme
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-100 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-20 lg:w-64 bg-brand-dark flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="manager-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide hidden lg:block">Manager HUD</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="manager-dashboard.html"
+                    class="flex items-center gap-3 px-3 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group justify-center lg:justify-start">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Overview</span>
+                </a>
+
+                <a href="manager-approvals.html"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-check-double w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Approvals</span>
+                </a>
+
+                <a href="manager-tasks.html"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-clipboard-list w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">All Tasks</span>
+                </a>
+
+
+
+                <a href="#"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-users-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Team</span>
+                </a>
+
+                <a href="#"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-cog w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2 justify-center lg:justify-start">
+                <div
+                    class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold flex-shrink-0">
+                    S
+                </div>
+                <div class="hidden lg:block">
+                    <p class="text-white text-sm font-bold">Sarah Connor</p>
+                    <p class="text-gray-400 text-xs">Ops Manager</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-black/30 hover:bg-black/50 text-white text-center text-xs font-bold rounded-lg transition-colors">
+                <span class="hidden lg:inline">Logout</span>
+                <i class="fa-solid fa-power-off lg:hidden"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header
+            class="bg-white border-b border-gray-200 py-4 px-8 flex justify-between items-center sticky top-0 z-30 shadow-sm">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Operations Overview</h2>
+            </div>
+            <div class="flex items-center gap-6">
+                <span class="text-xs font-bold text-gray-400 bg-gray-100 px-3 py-1 rounded-full">Chennai Region</span>
+
+                <!-- Notifications -->
+                <div class="relative group">
+                    <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                        <i class="fa-solid fa-bell text-xl"></i>
+                        <span
+                            class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+                    <!-- Dropdown -->
+                    <div
+                        class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-100 hidden group-hover:block p-4 z-50 animate-fade-in">
+                        <h4 class="text-sm font-bold text-gray-900 mb-3">Team Notifications</h4>
+                        <div class="space-y-3">
+                            <div class="flex gap-3 items-start border-b border-gray-50 pb-2">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xs flex-shrink-0">
+                                    <i class="fa-solid fa-file-invoice"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-gray-800">New Approval Request</p>
+                                    <p class="text-[10px] text-gray-400">Agent Maxwell submitted a quote for review.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3 items-start">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-red-50 text-red-500 flex items-center justify-center text-xs flex-shrink-0">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-gray-800">Performance Alert</p>
+                                    <p class="text-[10px] text-gray-400">Team efficiency dropped below 85% today.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-gray-50">
+                            <a href="manager-notifications.html"
+                                class="text-xs font-bold text-brand-blue hover:underline w-full text-center block">View
+                                All Notifications</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-8 space-y-8 max-w-7xl mx-auto w-full">
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- Metric 1 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Team Efficiency</p>
+                    <div class="flex items-end gap-3">
+                        <span class="text-3xl font-black text-brand-dark">87%</span>
+                        <span
+                            class="mb-1 text-xs font-bold text-green-500 bg-green-50 px-2 py-0.5 rounded-full">+2.4%</span>
+                    </div>
+                </div>
+
+                <!-- Metric 2 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Pending Approvals</p>
+                    <div class="flex items-end gap-3">
+                        <span class="text-3xl font-black text-brand-dark">12</span>
+                        <span
+                            class="mb-1 text-xs font-bold text-orange-500 bg-orange-50 px-2 py-0.5 rounded-full">High</span>
+                    </div>
+                </div>
+
+                <!-- Metric 3 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Active Issues</p>
+                    <div class="flex items-end gap-3">
+                        <span class="text-3xl font-black text-brand-dark">3</span>
+                    </div>
+                </div>
+
+                <!-- Metric 4 -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Revenue (MoM)</p>
+                    <div class="flex items-end gap-3">
+                        <span class="text-3xl font-black text-brand-dark">₹4.2L</span>
+                        <span class="mb-1 text-xs font-bold text-green-500"><i class="fa-solid fa-arrow-up"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts & Notifications Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Main Chart -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-sm font-bold text-gray-900">Task Volume Trends</h3>
+                        <select
+                            class="text-xs border-none bg-gray-50 rounded px-2 py-1 font-bold text-gray-500 cursor-pointer">
+                            <option>Last 7 Days</option>
+                            <option>Last 30 Days</option>
+                        </select>
+                    </div>
+                    <div class="h-64 w-full">
+                        <canvas id="taskVolumeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Notifications Widget (New) -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-sm font-bold text-gray-900">Recent Alerts</h3>
+                        <a href="manager-notifications.html"
+                            class="text-[10px] font-bold text-brand-blue hover:underline">View All</a>
+                    </div>
+                    <div id="recentNotificationsList" class="space-y-4 flex-1">
+                        <!-- Dynamic items -->
+                    </div>
+                </div>
+
+                <!-- Secondary Chart -->
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col">
+                    <h3 class="text-sm font-bold text-gray-900 mb-6">Task Distribution</h3>
+                    <div class="h-40 w-full flex justify-center">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                    <div class="mt-auto grid grid-cols-1 gap-1 pt-4">
+                        <div class="flex items-center gap-2 text-[10px] text-gray-500">
+                            <div class="w-2 h-2 rounded-full bg-[#1e2060]"></div> Legal
+                        </div>
+                        <div class="flex items-center gap-2 text-[10px] text-gray-500">
+                            <div class="w-2 h-2 rounded-full bg-[#2E3192]"></div> Property
+                        </div>
+                        <div class="flex items-center gap-2 text-[10px] text-gray-500">
+                            <div class="w-2 h-2 rounded-full bg-[#4ade80]"></div> Personal
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Approvals Queue Preview -->
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-900">Pending Approvals</h3>
+                        <a href="manager-approvals.html" class="text-xs font-bold text-brand-dark hover:underline">View
+                            All
+                            &rarr;</a>
+                    </div>
+                    <!-- Filters -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="relative md:col-span-2">
+                            <i
+                                class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="approvalSearchInput" placeholder="Search approvals..."
+                                class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-brand-dark transition-all">
+                        </div>
+                        <select id="typeFilterSelect"
+                            class="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-brand-dark">
+                            <option value="">All Types</option>
+                            <option value="Quote">Quote Approvals</option>
+                            <option value="Agent">Agent Registrations</option>
+                            <option value="Expense">Expense Reports</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="approvalsContainer" class="p-0">
+                    <!-- JS Generated -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Approvals Data with History
+            const approvals = [
+                {
+                    id: 'TSK-9921',
+                    title: 'Quote Approval: TSK-9921',
+                    type: 'Quote',
+                    description: 'Amount: ₹15,000 • Agent: John Doe',
+                    icon: 'fa-file-invoice-dollar',
+                    iconBg: 'bg-orange-50',
+                    iconColor: 'text-orange-500',
+                    actions: ['approve', 'reject'],
+                    history: [
+                        { status: 'Quote Generated', date: 'Feb 1, 10:00 AM', note: 'Agent John Doe created the quote' },
+                        { status: 'Automated Check', date: 'Feb 1, 10:02 AM', note: 'Passed initial compliance check' },
+                        { status: 'Pending Review', date: 'Feb 1, 10:05 AM', note: 'Waiting for manager approval' }
+                    ]
+                },
+                {
+                    id: 'AGT-002',
+                    title: 'New Agent Registration',
+                    type: 'Agent',
+                    description: 'Applicant: Michael Smith',
+                    icon: 'fa-user-plus',
+                    iconBg: 'bg-blue-50',
+                    iconColor: 'text-brand-blue',
+                    actions: ['review'],
+                    history: [
+                        { status: 'Application Submitted', date: 'Jan 31, 04:00 PM', note: 'Registration form completed' },
+                        { status: 'Documents Uploaded', date: 'Jan 31, 04:15 PM', note: 'ID and proof of address verified' },
+                        { status: 'Pending Review', date: 'Feb 1, 09:00 AM', note: 'Assigned to manager for final sign-off' }
+                    ]
+                },
+                {
+                    id: 'EXP-101',
+                    title: 'Expense Report: EXP-101',
+                    type: 'Expense',
+                    description: 'Amount: ₹8,500 • Agent: Jane Doe',
+                    icon: 'fa-receipt',
+                    iconBg: 'bg-green-50',
+                    iconColor: 'text-green-500',
+                    actions: ['approve', 'reject'],
+                    history: [
+                        { status: 'Expense Logged', date: 'Jan 30, 08:00 AM', note: 'Travel expenses for field visit' },
+                        { status: 'Receipts Verified', date: 'Jan 30, 08:30 AM', note: 'OCR validation successful' },
+                        { status: 'Pending Approval', date: 'Jan 31, 11:00 AM', note: 'Awaiting manager sign-off' }
+                    ]
+                }
+            ];
+
+            const container = document.getElementById('approvalsContainer');
+            const searchInput = document.getElementById('approvalSearchInput');
+            const typeFilter = document.getElementById('typeFilterSelect');
+
+            // Render approvals
+            const renderApprovals = (data) => {
+                container.innerHTML = '';
+                data.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'flex flex-col p-4 hover:bg-gray-50 border-b border-gray-50 transition-colors';
+
+                    let actionsHtml = '';
+                    if (item.actions.includes('approve') && item.actions.includes('reject')) {
+                        actionsHtml = `
+                            <button onclick="handleApprove('${item.id}', '${item.title}')" class="px-3 py-1.5 bg-green-50 text-green-600 rounded-lg text-[10px] font-bold hover:bg-green-100 transition-colors">Approve</button>
+                            <button onclick="handleReject('${item.id}', '${item.title}')" class="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-[10px] font-bold hover:bg-red-100 transition-colors">Reject</button>
+                        `;
+                    } else if (item.actions.includes('review')) {
+                        actionsHtml = `<button onclick="handleReview('${item.id}', '${item.title}')" class="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-[10px] font-bold hover:bg-gray-200 transition-colors">Review</button>`;
+                    }
+
+                    let historyTimeline = (item.history || []).map((h, index) => `
+                        <div class="flex gap-2 relative pb-1.5 last:pb-0">
+                            ${index < item.history.length - 1 ? '<div class="absolute left-[5px] top-3 bottom-0 w-[1px] bg-gray-100"></div>' : ''}
+                            <div class="w-[10px] h-[10px] rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center flex-shrink-0 z-10">
+                                <div class="w-1 h-1 rounded-full ${index === item.history.length - 1 ? 'bg-orange-500 animate-pulse' : 'bg-gray-300'}"></div>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-[9px] font-bold text-gray-700">${h.status} <span class="text-[8px] font-normal text-gray-400 ml-1">${h.date}</span></p>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-lg ${item.iconBg} ${item.iconColor} flex items-center justify-center">
+                                    <i class="fa-solid ${item.icon}"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-gray-900">${item.title}</h4>
+                                    <p class="text-[10px] text-gray-500">${item.description}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">${actionsHtml}</div>
+                        </div>
+                        <div class="pl-14">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-[8px] font-bold text-gray-400 uppercase tracking-widest">Workflow Timeline</span>
+                                <div class="h-[1px] flex-1 bg-gray-50"></div>
+                            </div>
+                            <div class="history-timeline">
+                                ${historyTimeline}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+
+                if (data.length === 0) {
+                    container.innerHTML = `
+                        <div class="p-8 text-center text-gray-400">
+                            <i class="fa-solid fa-check-circle text-3xl mb-3"></i>
+                            <p class="font-bold">No matching approvals found</p>
+                            <p class="text-xs">Try adjusting your filters</p>
+                        </div>
+                    `;
+                }
+            };
+
+            // Filter function
+            const filterApprovals = () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                const typeTerm = typeFilter.value;
+
+                const filtered = approvals.filter(item => {
+                    const matchesSearch = searchTerm === '' ||
+                        item.title.toLowerCase().includes(searchTerm) ||
+                        item.description.toLowerCase().includes(searchTerm);
+
+                    const matchesType = typeTerm === '' || item.type === typeTerm;
+
+                    return matchesSearch && matchesType;
+                });
+
+                renderApprovals(filtered);
+            };
+
+            // Event listeners
+            searchInput.addEventListener('input', filterApprovals);
+            typeFilter.addEventListener('change', filterApprovals);
+
+            // Initial render
+            renderApprovals(approvals);
+
+            // Global action handlers
+            window.handleApprove = (id, title) => {
+                if (confirm(`Approve: ${title}?`)) {
+                    alert(`${title} has been approved!`);
+                }
+            };
+
+            window.handleReject = (id, title) => {
+                if (confirm(`Reject: ${title}?`)) {
+                    alert(`${title} has been rejected.`);
+                }
+            };
+
+            window.handleReview = (id, title) => {
+                alert(`Opening review for: ${title}\n\n(In a full application, this would navigate to a review page)`);
+            };
+
+            // Add tooltips to stats cards
+            const statsCards = document.querySelectorAll('.grid.grid-cols-1.md\\:grid-cols-4 > div');
+            const tooltips = [
+                'Overall team performance metric based on task completion rate and quality',
+                'Number of requests awaiting your approval - click to view all',
+                'Active issues requiring manager attention',
+                'Monthly revenue trend - click for detailed breakdown'
+            ];
+
+            statsCards.forEach((card, index) => {
+                if (tooltips[index]) {
+                    card.title = tooltips[index];
+                    card.style.cursor = 'help';
+                }
+            });
+
+            // Task Volume Chart
+            const ctxVolume = document.getElementById('taskVolumeChart').getContext('2d');
+            new Chart(ctxVolume, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Tasks',
+                        data: [45, 52, 38, 65, 59, 32, 28],
+                        borderColor: '#1e2060',
+                        backgroundColor: 'rgba(30, 32, 96, 0.05)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#1e2060',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { border: { display: false }, grid: { color: '#f3f4f6' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Distribution Chart
+            const ctxDist = document.getElementById('distributionChart').getContext('2d');
+            new Chart(ctxDist, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Legal', 'Property', 'Personal', 'Business'],
+                    datasets: [{
+                        data: [35, 25, 20, 20],
+                        backgroundColor: ['#1e2060', '#2E3192', '#4ade80', '#94a3b8'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+            // 3. Notifications Logic (New)
+            const notifications = [
+                {
+                    id: 1,
+                    title: 'New Approval Request',
+                    description: 'Agent Maxwell submitted a CAC filing.',
+                    time: '1 hour ago',
+                    icon: 'fa-file-invoice',
+                    iconBg: 'bg-orange-50',
+                    iconColor: 'text-orange-500',
+                    read: false,
+                    priority: true
+                },
+                {
+                    id: 2,
+                    title: 'Efficiency Warning',
+                    description: 'Team performance dropped to 82%.',
+                    time: '4 hours ago',
+                    icon: 'fa-chart-line',
+                    iconBg: 'bg-red-50',
+                    iconColor: 'text-red-500',
+                    read: false,
+                    priority: true
+                },
+                {
+                    id: 3,
+                    title: 'New Agent Request',
+                    description: 'John Doe applied for Agent role.',
+                    time: '1 day ago',
+                    icon: 'fa-user-plus',
+                    iconBg: 'bg-blue-50',
+                    iconColor: 'text-brand-blue',
+                    read: true,
+                    priority: false
+                }
+            ];
+
+            const renderNotifications = () => {
+                // Widget
+                const widgetList = document.getElementById('recentNotificationsList');
+                if (widgetList) {
+                    widgetList.innerHTML = notifications.slice(0, 3).map(notif => `
+                        <div class="flex gap-3 items-start p-3 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer group">
+                            <div class="w-8 h-8 rounded-lg ${notif.iconBg} ${notif.iconColor} flex items-center justify-center text-xs flex-shrink-0">
+                                <i class="fa-solid ${notif.icon}"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between items-start">
+                                    <p class="text-xs font-bold text-gray-900 truncate">${notif.title}</p>
+                                    ${notif.priority ? '<span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>' : ''}
+                                </div>
+                                <p class="text-[10px] text-gray-500 truncate mt-0.5">${notif.description}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Header Dropdown (Dynamic update)
+                const dropdownList = document.querySelector('.group-hover\\:block .space-y-3');
+                if (dropdownList) {
+                    dropdownList.innerHTML = notifications.slice(0, 3).map(notif => `
+                        <div class="flex gap-3 items-start border-b border-gray-50 pb-2">
+                            <div class="w-8 h-8 rounded-full ${notif.iconBg} ${notif.iconColor} flex items-center justify-center text-xs flex-shrink-0">
+                                <i class="fa-solid ${notif.icon}"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-gray-800">${notif.title}</p>
+                                <p class="text-[10px] text-gray-400">${notif.description}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            };
+
+            renderNotifications();
+        });
+    </script>
+</body>
+
+</html>

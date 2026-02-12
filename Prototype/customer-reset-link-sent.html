@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Your Email - OneUs Global Services</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { 'brand-blue': '#2E3192', 'brand-green': '#22c55e' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100 text-center">
+
+        <div
+            class="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6 text-brand-green text-3xl shadow-sm">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+        </div>
+
+        <h2 class="text-2xl font-bold brand-blue mb-3">Check your email</h2>
+        <p class="text-gray-500 text-sm mb-8 leading-relaxed">
+            We've sent a password reset link to<br>
+            <span class="font-bold text-gray-800">your email address</span>.
+        </p>
+
+        <div class="space-y-4">
+            <a href="customer-login.html"
+                class="block w-full bg-brand-blue text-white p-4 rounded-xl font-bold shadow-lg shadow-blue-900/20 hover:opacity-90 transition-opacity">
+                Back to Login
+            </a>
+
+            <button onclick="window.location.href='customer-reset-password.html'"
+                class="text-sm font-bold text-brand-blue bg-blue-50 px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors">
+                <i class="fa-solid fa-arrow-up-right-from-square mr-2"></i> Simulate Link Click (Demo)
+            </button>
+
+            <button onclick="alert('Resent!')"
+                class="text-sm font-bold text-gray-400 hover:text-brand-blue transition-colors">
+                Didn't receive the email? Click to resend
+            </button>
+        </div>
+    </div>
+
+</body>
+
+</html>

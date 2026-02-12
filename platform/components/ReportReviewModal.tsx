@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "./StatusBadge";
 
 interface ReportReviewModalProps {
@@ -32,7 +32,7 @@ const ReportReviewModal: React.FC<ReportReviewModalProps> = ({
   useEffect(() => {
     const fetchReport = async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("reports")
         .select("*")
         .eq("task_id", taskId)
@@ -49,14 +49,34 @@ const ReportReviewModal: React.FC<ReportReviewModalProps> = ({
     setProcessing(true);
     const { data: { user } } = await supabase.auth.getUser();
 
-    await supabase.from("tasks").update({ status }).eq("id", taskId);
+    await supabaseAdmin.from("tasks").update({ status }).eq("id", taskId);
 
-    await supabase.from("task_status_history").insert({
+    await supabaseAdmin.from("task_status_history").insert({
       task_id: taskId,
       status,
       changed_by: user?.id,
       note: note || `Status changed to ${status}`,
     });
+
+    // Send client notification on task completion
+    if (status === "Completed") {
+      const { data: task } = await supabaseAdmin
+        .from("tasks")
+        .select("client_id")
+        .eq("id", taskId)
+        .single();
+
+      if (task) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: task.client_id,
+          task_id: taskId,
+          title: "Task Completed",
+          message: "Your task has been completed. The report is now available for download.",
+          type: "report",
+          is_read: false,
+        });
+      }
+    }
 
     setProcessing(false);
     onStatusChange();

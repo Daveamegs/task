@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments - OneUs Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="admin-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Admin</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="admin-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-simple w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+
+                <a href="admin-errands.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Task Management</span>
+                </a>
+
+                <a href="admin-invoices.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                    <span class="font-medium">Invoices</span>
+                </a>
+
+                <a href="admin-payments.html"
+                    class="flex items-center gap-3 px-4 py-3 text-white bg-white/10 rounded-xl relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-green rounded-r-full"></div>
+                    <i class="fa-solid fa-money-bill-wave w-5"></i>
+                    <span class="font-medium">Payments</span>
+                </a>
+
+                <a href="admin-users.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span class="font-medium">User Management</span>
+                </a>
+
+                <a href="admin-roles.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-shield-halved w-5"></i>
+                    <span class="font-medium">Role Management</span>
+                </a>
+
+                <a href="admin-agents.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-user-tie w-5"></i>
+                    <span class="font-medium">Agent Management</span>
+                </a>
+
+                <a href="admin-reports.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span class="font-medium">Reports</span>
+                </a>
+
+                <a href="admin-audit-logs.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                    <span class="font-medium">Audit Logs</span>
+                </a>
+
+                <a href="admin-settings.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-cog w-5"></i>
+                    <span class="font-medium">System Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2">
+                <div
+                    class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                    A</div>
+                <div>
+                    <p class="text-white text-sm font-bold">Admin User</p>
+                    <p class="text-blue-200 text-xs">System Administrator</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-brand-dark hover:bg-opacity-80 text-white text-center text-sm font-bold rounded-lg transition-colors">
+                Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <h2 class="text-xl font-bold text-brand-blue">All Payments</h2>
+
+            <div class="flex items-center gap-6">
+                <button class="relative text-gray-400 hover:text-brand-blue transition-colors">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span
+                        class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand-green rounded-full border-2 border-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full">
+
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Total Revenue</p>
+                    <p class="text-3xl font-black text-brand-blue">₦450,000</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Pending Verification</p>
+                    <p class="text-3xl font-black text-orange-500">₦25,000</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Transactions Today</p>
+                    <p class="text-3xl font-black text-gray-900">4</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <!-- Filters -->
+                <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+                    <div class="flex gap-2">
+                        <button
+                            class="px-4 py-2 bg-brand-blue text-white rounded-xl text-xs font-bold shadow-sm">All</button>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50">Verified</button>
+                        <button
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50">Pending</button>
+                        <div class="h-8 w-px bg-gray-200 mx-2 hidden sm:block"></div>
+                        <select
+                            class="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50 focus:outline-none cursor-pointer">
+                            <option>Sort By: Date</option>
+                            <option>Sort By: Amount</option>
+                            <option>Sort By: Client</option>
+                        </select>
+                    </div>
+                    <button class="text-brand-blue font-bold text-xs flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i> Export Report
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr
+                                class="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-400 tracking-wider font-bold">
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Transaction ID
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Client
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Date
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Amount
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4">Method</th>
+                                <th class="px-6 py-4 cursor-pointer group">
+                                    <div class="flex items-center gap-2">
+                                        Status
+                                        <i
+                                            class="fa-solid fa-sort text-gray-300 group-hover:text-brand-blue text-[10px]"></i>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 text-sm">
+                            <!-- Content generated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const tableBody = document.querySelector('tbody');
+
+                // Payment Data Database
+                const payments = [
+                    {
+                        id: 'TRX-9102',
+                        client: 'Naveen Kumar',
+                        task: 'Document Retrieval',
+                        clientId: 'USR-8829',
+                        date: 'Feb 03, 2026',
+                        amount: 15000,
+                        method: 'Bank Transfer',
+                        methodIcon: 'fa-building-columns',
+                        status: 'Pending Verification',
+                        statusClass: 'bg-orange-100 text-orange-700 animate-pulse',
+                        rowClass: 'hover:bg-orange-50/20 border-l-4 border-orange-400',
+                        actionType: 'verify'
+                    },
+                    {
+                        id: 'TRX-9101',
+                        client: 'Sarah Johnson',
+                        task: 'Site Inspection',
+                        clientId: 'USR-AG02',
+                        date: 'Feb 02, 2026',
+                        amount: 45000,
+                        method: 'Visa **** 4242',
+                        methodIcon: 'fa-regular fa-credit-card',
+                        status: 'Verified',
+                        statusClass: 'bg-green-100 text-green-700',
+                        rowClass: 'hover:bg-blue-50/20',
+                        actionType: 'view'
+                    },
+                    {
+                        id: 'TRX-9088',
+                        client: 'Global Logistics',
+                        task: 'Industrial Permitting',
+                        clientId: 'USR-CORP2',
+                        date: 'Jan 28, 2026',
+                        amount: 250000,
+                        method: 'Wire Transfer',
+                        methodIcon: 'fa-solid fa-money-bill-transfer',
+                        status: 'Verified',
+                        statusClass: 'bg-green-100 text-green-700',
+                        rowClass: 'hover:bg-purple-50/20',
+                        actionType: 'view'
+                    },
+                    {
+                        id: 'TRX-9055',
+                        client: 'John Doe',
+                        task: 'Home Cleaning',
+                        clientId: 'USR-AG01',
+                        date: 'Jan 20, 2026',
+                        amount: 5000,
+                        method: 'Wallet',
+                        methodIcon: 'fa-solid fa-wallet',
+                        status: 'Verified',
+                        statusClass: 'bg-green-100 text-green-700',
+                        rowClass: 'hover:bg-green-50/20',
+                        actionType: 'view'
+                    }
+                ];
+
+                const formatCurrency = (amount) => {
+                    return '₦' + amount.toLocaleString('en-NG', { minimumFractionDigits: 2 });
+                };
+
+                const getActionHtml = (payment) => {
+                    if (payment.actionType === 'verify') {
+                        return `<button onclick="window.location.href='admin-payment-details.html?id=${payment.id}'" 
+                            class="bg-brand-blue text-white shadow-md shadow-blue-900/10 px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 transition-opacity">
+                            Verify
+                        </button>`;
+                    } else {
+                        return `<a href="admin-payment-details.html?id=${payment.id}" class="text-gray-400 hover:text-brand-blue transition-colors">
+                            <i class="fa-solid fa-file-invoice"></i>
+                        </a>`;
+                    }
+                };
+
+                const renderTable = (data) => {
+                    tableBody.innerHTML = '';
+                    data.forEach(payment => {
+                        const row = document.createElement('tr');
+                        row.className = `${payment.rowClass} transition-colors group cursor-pointer`;
+                        row.onclick = (e) => {
+                            // Prevent navigation if clicking on action button/link
+                            if (e.target.closest('button') || e.target.closest('a')) return;
+                            window.location.href = `admin-payment-details.html?id=${payment.id}`;
+                        };
+
+                        row.innerHTML = `
+                        <td class="px-6 py-4 font-mono text-gray-500 font-bold">#${payment.id}</td>
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-gray-900 hover:text-brand-blue transition-colors">
+                                <a href="admin-user-tasks.html?id=${payment.clientId}">${payment.client}</a>
+                            </div>
+                            <div class="text-xs text-gray-400">${payment.task}</div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600">${payment.date}</td>
+                        <td class="px-6 py-4 font-bold text-gray-900">${formatCurrency(payment.amount)}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <i class="${payment.methodIcon} text-gray-400"></i>
+                                <span class="text-gray-600 text-xs">${payment.method}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="${payment.statusClass} px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">${payment.status}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            ${getActionHtml(payment)}
+                        </td>
+                    `;
+                        tableBody.appendChild(row);
+                    });
+                };
+
+                // Search Logic
+                const searchInput = document.querySelector('input[placeholder="Search requests..."]'); // Placeholder text might vary
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        const term = e.target.value.toLowerCase();
+                        const filtered = payments.filter(p =>
+                            p.id.toLowerCase().includes(term) ||
+                            p.client.toLowerCase().includes(term) ||
+                            p.task.toLowerCase().includes(term)
+                        );
+                        renderTable(filtered);
+                    });
+                }
+
+                // Simple Status Filter Logic (Buttons)
+                const filterButtons = document.querySelectorAll('.flex.gap-2 button');
+                filterButtons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        // Update active state
+                        filterButtons.forEach(b => {
+                            b.classList.remove('bg-brand-blue', 'text-white', 'shadow-sm');
+                            b.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+                        });
+                        btn.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+                        btn.classList.add('bg-brand-blue', 'text-white', 'shadow-sm');
+
+                        const filter = btn.innerText.trim();
+                        let filtered = payments;
+                        if (filter === 'Verified') filtered = payments.filter(p => p.status === 'Successful');
+                        if (filter === 'Pending') filtered = payments.filter(p => p.status === 'Pending Review');
+
+                        renderTable(filtered);
+                    });
+                });
+
+                // Initial Render
+                renderTable(payments);
+            });
+        </script>
+
+</body>
+
+</html>

@@ -137,8 +137,13 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
       .from("payment-proofs")
       .getPublicUrl(filePath);
 
+    const { data: { user } } = await supabase.auth.getUser();
+
     const { error: insertError } = await supabase.from("payments").insert({
       invoice_id: invoice?.id,
+      client_id: user?.id,
+      amount: invoice?.amount,
+      method: "bank_transfer",
       proof_url: urlData.publicUrl,
       status: "pending",
     });

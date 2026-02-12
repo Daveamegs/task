@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Tasks - Agent Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 flex h-screen overflow-hidden">
+
+    <!-- Sidebar (Simplified for this view) -->
+    <div class="w-64 bg-brand-blue flex flex-col justify-between flex-shrink-0">
+        <div>
+            <a href="agent-dashboard.html" class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img
+                    src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide">OneUs Agent</h1>
+            </a>
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="agent-dashboard.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span class="font-medium">Overview</span>
+                </a>
+
+                <a href="agent-tasks.html"
+                    class="flex items-center gap-3 px-4 py-3 text-blue-200 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+                    <i class="fa-solid fa-list-check w-5"></i>
+                    <span class="font-medium">My Tasks</span>
+                </a>
+
+            </nav>
+        </div>
+        <div class="p-4 border-t border-white/10">
+            <a href="index.html"
+                class="flex items-center gap-2 justify-center text-sm font-bold text-indigo-200 hover:text-white py-2 bg-blue-800 hover:bg-blue-900 rounded-lg transition-colors">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <header
+            class="bg-white/80 backdrop-blur-md border-b border-gray-100 py-4 px-8 flex justify-between items-center sticky top-0 z-30">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Task Management</h2>
+                <p class="text-xs text-gray-400">Manage and track your assigned errands.</p>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-7xl mx-auto w-full space-y-6">
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center gap-4 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                <div class="relative flex-1 min-w-[200px]">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" id="searchInput" placeholder="Search tasks..."
+                        class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                </div>
+                <!-- Status Filter -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-gray-500">Status:</span>
+                    <select id="statusFilter"
+                        class="text-sm bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:border-brand-blue">
+                        <option value="all">All Tasks</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Not Started">Not Started</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Task Cards Layout -->
+            <div id="taskGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- JS Generated -->
+            </div>
+            <div id="noResults" class="p-12 text-center text-gray-400 hidden">
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const tasks = [
+                            {
+                                id: 'TSK-007',
+                                title: 'Document Verification',
+                                description: 'Verify land ownership documents at the Chennai registry office. Collect physical copies.',
+                                status: 'Assigned',
+                                statusClass: 'bg-purple-100 text-purple-700',
+                                dueDate: 'Tomorrow, 9:00 AM',
+                                progress: 0,
+                                history: [
+                                    { label: 'Assigned to You', time: '10:00 AM', completed: true },
+                                ],
+                                cardBorder: 'border-purple-200'
+                            },
+                            {
+                                id: 'TSK-008',
+                                title: 'Property Inspection',
+                                description: 'Visit the site at OMR road, take photos of the interior and exterior conditions.',
+                                status: 'In Progress',
+                                statusClass: 'bg-blue-100 text-blue-700',
+                                dueDate: 'Today, 5:00 PM',
+                                dueDateClass: 'text-orange-500 font-bold',
+                                progress: 60,
+                                history: [
+                                    { label: 'Reached Site', time: '10:00 AM', completed: true },
+                                    { label: 'Started inspection', time: '10:15 AM', completed: true }
+                                ],
+                                cardBorder: 'border-blue-200'
+                            },
+                            {
+                                id: 'TSK-009',
+                                title: 'Business Registration',
+                                description: 'Submit registration documents to the CAC office on behalf of the client.',
+                                status: 'Awaiting Report',
+                                statusClass: 'bg-blue-100 text-blue-700',
+                                dueDate: 'Today, 2:00 PM',
+                                progress: 90,
+                                history: [
+                                    { label: 'Documents Submitted', time: 'Yesterday', completed: true },
+                                    { label: 'Drafting Report', time: '1 hour ago', completed: true }
+                                ],
+                                cardBorder: 'border-indigo-200'
+                            },
+                            {
+                                id: 'TSK-010',
+                                title: 'Logistics Support',
+                                description: 'Deliver package to client at Lekki Phase 1.',
+                                status: 'Completed',
+                                statusClass: 'bg-green-100 text-green-700',
+                                dueDate: 'Oct 25, 2024',
+                                progress: 100,
+                                history: [
+                                    { label: 'Picked Up', time: 'Oct 25, 9AM', completed: true },
+                                    { label: 'Delivered', time: 'Oct 25, 11AM', completed: true }
+                                ],
+                                cardBorder: 'border-green-200'
+                            },
+                            {
+                                id: 'TSK-011',
+                                title: 'Canceled Errand',
+                                description: 'This errand was canceled by the customer before completion.',
+                                status: 'Cancelled',
+                                statusClass: 'bg-red-100 text-red-700',
+                                dueDate: 'N/A',
+                                progress: 10,
+                                history: [
+                                    { label: 'Assigned', time: '2 days ago', completed: true },
+                                    { label: 'Cancelled', time: 'Yesterday', completed: true }
+                                ],
+                                cardBorder: 'border-red-200'
+                            }
+                        ];
+
+                        const taskGrid = document.getElementById('taskGrid');
+                        const searchInput = document.getElementById('searchInput');
+                        const statusFilter = document.getElementById('statusFilter');
+                        const noResults = document.getElementById('noResults');
+
+                        const renderTasks = () => {
+                            const searchTerm = searchInput.value.toLowerCase();
+                            const filterStatus = statusFilter.value;
+
+                            const filteredTasks = tasks.filter(task => {
+                                const matchesSearch = task.title.toLowerCase().includes(searchTerm) ||
+                                    task.description.toLowerCase().includes(searchTerm) ||
+                                    task.id.toLowerCase().includes(searchTerm);
+                                const matchesStatus = filterStatus === 'all' || task.status === filterStatus;
+                                return matchesSearch && matchesStatus;
+                            });
+
+                            taskGrid.innerHTML = '';
+
+                            if (filteredTasks.length === 0) {
+                                noResults.classList.remove('hidden');
+                            } else {
+                                noResults.classList.add('hidden');
+                                filteredTasks.forEach(task => {
+                                    const card = document.createElement('div');
+                                    card.className = `bg-white rounded-2xl border ${task.cardBorder} shadow-sm hover:shadow-md
+                transition-all group overflow-hidden`;
+
+                                    card.innerHTML = `
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span
+                            class="px-2 py-1 ${task.statusClass} text-[10px] font-bold rounded uppercase">${task.status}</span>
+                        <button class="text-gray-400 hover:text-brand-blue"><i
+                                class="fa-solid fa-ellipsis-vertical"></i></a>
+                    </div>
+                    <h3 class="font-bold text-gray-900 text-lg mb-1 group-hover:text-brand-blue transition-colors">
+                        ${task.title}</h3>
+                    <p class="text-xs text-gray-500 mb-4 line-clamp-2">${task.description}</p>
+
+                    <div class="flex items-center gap-3 text-xs text-gray-500 mb-4">
+                        <i class="fa-regular fa-calendar"></i>
+                        <span class="${task.dueDateClass || ''}">Due: ${task.dueDate}</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="flex justify-between text-[10px] font-bold text-gray-400 mb-1">
+                            <span>Progress</span>
+                            <span>${task.progress}%</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div class="bg-brand-blue h-full rounded-full transition-all duration-500"
+                                style="width: ${task.progress}%"></div>
+                        </div>
+                    </div>
+
+                    ${task.history && task.history.length > 0 ? `
+                    <div class="border-t border-gray-50 pt-3 mt-2">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mb-2">History</p>
+                        <div class="space-y-2">
+                            ${task.history.map(h => `
+                            <div class="flex gap-2 items-center text-[10px]">
+                                <div class="w-1.5 h-1.5 ${h.completed ? 'bg-green-500' : 'bg-gray-300'} rounded-full">
+                                </div>
+                                <span class="text-gray-600">${h.label}</span>
+                                <span class="text-gray-300 ml-auto">${h.time}</span>
+                            </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+                <div class="bg-gray-50 px-6 py-3 border-t border-gray-100 flex justify-between items-center">
+                    <div class="flex -space-x-2">
+                        <div
+                            class="w-6 h-6 rounded-full bg-blue-100 border-2 border-white text-[8px] flex items-center justify-center font-bold text-blue-700">
+                            A</div>
+                    </div>
+                    <a href="agent-task-details.html?id=${task.id.replace('#', '')}" class="text-xs font-bold text-brand-blue hover:underline">
+                        ${task.status === 'Completed' ? 'View Details' : 'Update Status'} &rarr;
+                    </a>
+                </div>
+                `;
+                                    taskGrid.appendChild(card);
+                                });
+                            }
+                        };
+
+                        searchInput.addEventListener('input', renderTasks);
+                        statusFilter.addEventListener('change', renderTasks);
+
+                        renderTasks();
+                    });
+                </script>
+            </div>
+        </div>
+</body>
+
+</html>

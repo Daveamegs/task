@@ -1,10 +1,9 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import AssignAgentModal from "../components/AssignAgentModal";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
-import TaskForm from "../components/TaskForm";
 
 interface TaskRow {
   id: string;
@@ -26,7 +25,7 @@ const ManagerAssignments: React.FC = () => {
   const [page, setPage] = useState(1);
   const [assignTaskId, setAssignTaskId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -40,26 +39,43 @@ const ManagerAssignments: React.FC = () => {
     setLoading(true);
 
     // Load tasks that are ready to be assigned or already assigned
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("tasks")
       .select(`
         id, service_type, location, status, created_at,
-        client:client_id ( full_name ),
-        agent:assigned_agent_id ( full_name )
+        client:client_id ( full_name )
       `)
       .in("status", ["Paid", "Assigned", "In Progress", "Awaiting Report", "Completed"])
       .order("created_at", { ascending: false });
 
     if (error) console.error(error);
 
-    const rows: TaskRow[] = (data || []).map((t: any) => ({
+    const taskList = data || [];
+    const taskIds = taskList.map((t: any) => t.id);
+
+    // Fetch agent assignments separately
+    let agentMap: Record<string, string> = {};
+    if (taskIds.length > 0) {
+      const { data: assignments } = await supabaseAdmin
+        .from("task_assignments")
+        .select("task_id, agent:agent_id ( full_name )")
+        .in("task_id", taskIds);
+
+      if (assignments) {
+        assignments.forEach((a: any) => {
+          agentMap[a.task_id] = a.agent?.full_name || "Unassigned";
+        });
+      }
+    }
+
+    const rows: TaskRow[] = taskList.map((t: any) => ({
       id: t.id,
       service_type: t.service_type || "\u2014",
       location: t.location || "Not Set",
       status: t.status,
       created_at: t.created_at,
       client_name: t.client?.full_name || "Unknown",
-      assigned_agent: t.agent?.full_name || "Unassigned",
+      assigned_agent: agentMap[t.id] || "Unassigned",
     }));
 
     setTasks(rows);
@@ -110,12 +126,6 @@ const ManagerAssignments: React.FC = () => {
         <h1 className="text-2xl font-bold" style={{ color: "#2E3192" }}>
           Task Assignments
         </h1>
-        <button
-          onClick={() => setIsTaskFormOpen(true)}
-          className="px-5 py-2.5 bg-[#2E3192] text-white rounded-xl text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
-        >
-          + Create Task
-        </button>
       </div>
 
       {/* Stats */}
@@ -288,22 +298,14 @@ const ManagerAssignments: React.FC = () => {
       {assignTaskId && (
         <AssignAgentModal
           taskId={assignTaskId}
-          onClose={() => {
+          onClose={() => setAssignTaskId(null)}
+          onAssigned={() => {
             setAssignTaskId(null);
             loadTasks();
           }}
         />
       )}
 
-      {/* Create Task Modal */}
-      {isTaskFormOpen && (
-        <TaskForm
-          onClose={() => {
-            setIsTaskFormOpen(false);
-            loadTasks();
-          }}
-        />
-      )}
     </div>
   );
 };

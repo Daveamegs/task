@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Approvals - Manager Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2E3192',
+                        'brand-dark': '#1e2060',
+                        'brand-green': '#22c55e',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-100 flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-20 lg:w-64 bg-brand-dark flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+        <div>
+            <!-- Logo -->
+            <a href="manager-dashboard.html"
+                class="p-6 flex items-center gap-3 hover:opacity-90 transition-opacity"><img
+                    src="assets/images/logo-new.png" class="w-8 h-8 object-contain flex-shrink-0" alt="OneUs Logo">
+                <h1 class="text-white font-bold text-lg tracking-wide hidden lg:block">Manager HUD</h1>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="mt-6 space-y-2 px-4">
+                <a href="manager-dashboard.html"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Overview</span>
+                </a>
+
+                <a href="manager-approvals.html"
+                    class="flex items-center gap-3 px-3 py-3 text-white bg-white/10 rounded-xl justify-center lg:justify-start">
+                    <i class="fa-solid fa-check-double w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Approvals</span>
+                </a>
+
+                <a href="manager-tasks.html"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-clipboard-list w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">All Tasks</span>
+                </a>
+
+                <a href="#"
+                    class="flex items-center gap-3 px-3 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors justify-center lg:justify-start">
+                    <i class="fa-solid fa-users-gear w-5 text-center"></i>
+                    <span class="font-medium hidden lg:block">Team</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-4 px-2 justify-center lg:justify-start">
+                <div
+                    class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold flex-shrink-0">
+                    S</div>
+                <div class="hidden lg:block">
+                    <p class="text-white text-sm font-bold">Sarah Connor</p>
+                    <p class="text-gray-400 text-xs">Ops Manager</p>
+                </div>
+            </div>
+            <a href="index.html"
+                class="block w-full py-2 bg-black/30 hover:bg-black/50 text-white text-center text-xs font-bold rounded-lg transition-colors">
+                <span class="hidden lg:inline">Logout</span>
+                <i class="fa-solid fa-power-off lg:hidden"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <header
+            class="bg-white border-b border-gray-200 py-4 px-8 sticky top-0 z-30 shadow-sm flex justify-between items-center">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Pending Approvals</h2>
+                <p class="text-xs text-gray-500">Review requests requiring your authorization.</p>
+            </div>
+            <div class="flex gap-2">
+                <button disabled id="bulkApproveBtn"
+                    class="px-4 py-2 bg-brand-dark text-white rounded-lg text-xs font-bold hover:bg-opacity-90 transition-colors opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-check-double mr-2"></i> Approve Selected
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8 max-w-5xl mx-auto w-full space-y-4">
+
+            <!-- Search and Filters -->
+            <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="relative md:col-span-2">
+                        <i
+                            class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        <input type="text" id="searchInput" placeholder="Search approvals by ID, name, or service..."
+                            class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-dark transition-all">
+                    </div>
+                    <select id="priorityFilter"
+                        class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+                        <option value="">All Priorities</option>
+                        <option value="High">High Priority</option>
+                        <option value="Normal">Normal Priority</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="flex gap-2 border-b border-gray-200 pb-1 mb-6">
+                <button data-filter="all"
+                    class="filter-tab px-4 py-2 text-sm font-bold text-brand-dark border-b-2 border-brand-dark">All
+                    Requests (<span id="allCount">0</span>)</button>
+                <button data-filter="Quote"
+                    class="filter-tab px-4 py-2 text-sm font-bold text-gray-400 hover:text-gray-600">Quotes (<span
+                        id="quoteCount">0</span>)</button>
+                <button data-filter="Expense"
+                    class="filter-tab px-4 py-2 text-sm font-bold text-gray-400 hover:text-gray-600">Expenses (<span
+                        id="expenseCount">0</span>)</button>
+                <button data-filter="Onboarding"
+                    class="filter-tab px-4 py-2 text-sm font-bold text-gray-400 hover:text-gray-600">Onboarding (<span
+                        id="onboardingCount">0</span>)</button>
+            </div>
+
+            <!-- Approval Items Container -->
+            <div id="approvalsContainer" class="space-y-4">
+                <!-- JS Generated -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const approvals = [
+                { id: 'Q-2093', title: 'Quote Approval #Q-2093', type: 'Quote', priority: 'High', description: 'Service: <strong>Business Registration</strong> • Client: <strong>Starlight Corp</strong>', amount: '₹25,000', created: '2 hours ago', icon: 'fa-file-invoice-dollar', iconBg: 'bg-orange-50', iconColor: 'text-orange-500', actions: ['approve', 'details'] },
+                { id: 'Q-2091', title: 'Quote Approval #Q-2091', type: 'Quote', priority: 'Normal', description: 'Service: <strong>Property Survey</strong> • Client: <strong>Apex Ltd</strong>', amount: '₹12,500', created: '5 hours ago', icon: 'fa-file-invoice-dollar', iconBg: 'bg-orange-50', iconColor: 'text-orange-500', actions: ['approve', 'details'] },
+                { id: 'EXP-201', title: 'Expense Reimbursement', type: 'Expense', priority: 'Normal', description: 'Agent: <strong>John Doe</strong> • Category: <strong>Travel</strong>', amount: '₹850', created: 'Yesterday', icon: 'fa-receipt', iconBg: 'bg-blue-50', iconColor: 'text-blue-500', actions: ['approve', 'details'] },
+                { id: 'EXP-198', title: 'Office Supplies Expense', type: 'Expense', priority: 'Normal', description: 'Agent: <strong>Mike Chen</strong> • Category: <strong>Supplies</strong>', amount: '₹1,200', created: '2 days ago', icon: 'fa-receipt', iconBg: 'bg-blue-50', iconColor: 'text-blue-500', actions: ['approve', 'details'] },
+                { id: 'USR-101', title: 'New User Verification', type: 'Onboarding', priority: 'High', description: 'User: <strong>Sarah Johnson</strong> • Doc: <strong>ID Proof</strong>', amount: null, created: '2 days ago', icon: 'fa-user-shield', iconBg: 'bg-purple-50', iconColor: 'text-purple-500', actions: ['verify', 'viewDoc'] },
+                { id: 'AGT-015', title: 'New Agent Onboarding', type: 'Onboarding', priority: 'Normal', description: 'Applicant: <strong>David Wilson</strong> • Role: <strong>Field Agent</strong>', amount: null, created: '3 days ago', icon: 'fa-user-plus', iconBg: 'bg-green-50', iconColor: 'text-green-500', actions: ['verify', 'viewDoc'] },
+                { id: 'REF-002', title: 'Refund Request #REF-002', type: 'Quote', priority: 'High', description: 'Client: <strong>Alice Wong</strong> • Reason: <strong>Client Cancellation</strong>', amount: '₹5,000', created: '1 hour ago', icon: 'fa-money-bill-transfer', iconBg: 'bg-red-50', iconColor: 'text-red-500', actions: ['approve', 'details'] }
+            ];
+
+            const container = document.getElementById('approvalsContainer');
+            const searchInput = document.getElementById('searchInput');
+            const priorityFilter = document.getElementById('priorityFilter');
+            const filterTabs = document.querySelectorAll('.filter-tab');
+            const bulkApproveBtn = document.getElementById('bulkApproveBtn');
+
+            let activeTypeFilter = 'all';
+
+            const updateCounts = () => {
+                document.getElementById('allCount').textContent = approvals.length;
+                document.getElementById('quoteCount').textContent = approvals.filter(a => a.type === 'Quote').length;
+                document.getElementById('expenseCount').textContent = approvals.filter(a => a.type === 'Expense').length;
+                document.getElementById('onboardingCount').textContent = approvals.filter(a => a.type === 'Onboarding').length;
+            };
+
+            const updateBulkUI = () => {
+                const checked = document.querySelectorAll('.item-checkbox:checked').length;
+                if (checked > 0) {
+                    bulkApproveBtn.textContent = `Approve Selected (${checked})`;
+                    bulkApproveBtn.classList.remove('opacity-50');
+                    bulkApproveBtn.disabled = false;
+                } else {
+                    bulkApproveBtn.innerHTML = '<i class="fa-solid fa-check-double mr-2"></i> Approve Selected';
+                    bulkApproveBtn.classList.add('opacity-50');
+                    bulkApproveBtn.disabled = true;
+                }
+            };
+
+            const renderApprovals = () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                const priorityTerm = priorityFilter.value;
+
+                let filtered = approvals.filter(item => {
+                    const matchesSearch = item.title.toLowerCase().includes(searchTerm) || item.id.toLowerCase().includes(searchTerm);
+                    const matchesPriority = priorityTerm === '' || item.priority === priorityTerm;
+                    const matchesType = activeTypeFilter === 'all' || item.type === activeTypeFilter;
+                    return matchesSearch && matchesPriority && matchesType;
+                });
+
+                container.innerHTML = filtered.length ? '' : '<div class="p-12 text-center text-gray-400">No matching approvals found</div>';
+
+                filtered.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'approval-card bg-white rounded-xl border border-gray-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all';
+
+                    div.innerHTML = `
+                        <div class="flex items-start gap-4">
+                            <input type="checkbox" class="item-checkbox mt-1 w-4 h-4 rounded border-gray-300 text-brand-dark cursor-pointer">
+                            <div class="w-12 h-12 rounded-xl ${item.iconBg} ${item.iconColor} flex items-center justify-center text-xl flex-shrink-0">
+                                <i class="fa-solid ${item.icon}"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-900">${item.title} ${item.priority === 'High' ? '<span class="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded ml-2">HIGH</span>' : ''}</h4>
+                                <p class="text-xs text-gray-500 mb-1">${item.description}</p>
+                                <div class="flex items-center gap-3 text-[10px] font-bold">
+                                    ${item.amount ? `<span class="bg-gray-100 px-2 py-0.5 rounded">${item.amount}</span>` : ''}
+                                    <span class="text-gray-400 uppercase tracking-wider">${item.created}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="handleAction('${item.id}', 'Approve')" class="px-4 py-2 bg-green-500 text-white rounded-lg text-xs font-bold hover:bg-green-600">Approve</button>
+                            <button onclick="handleAction('${item.id}', 'Details')" class="px-4 py-2 bg-gray-50 text-gray-600 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-100">Details</button>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+
+                document.querySelectorAll('.item-checkbox').forEach(cb => {
+                    cb.addEventListener('change', updateBulkUI);
+                });
+            };
+
+            filterTabs.forEach(tab => {
+                tab.addEventListener('click', function () {
+                    filterTabs.forEach(t => t.classList.remove('text-brand-dark', 'border-b-2', 'border-brand-dark'));
+                    this.classList.add('text-brand-dark', 'border-b-2', 'border-brand-dark');
+                    activeTypeFilter = this.dataset.filter;
+                    renderApprovals();
+                });
+            });
+
+            searchInput.addEventListener('input', renderApprovals);
+            priorityFilter.addEventListener('change', renderApprovals);
+
+            bulkApproveBtn.addEventListener('click', () => {
+                const checked = document.querySelectorAll('.item-checkbox:checked').length;
+                if (confirm(`Approve ${checked} items?`)) alert('Approved successfully');
+            });
+
+            window.handleAction = (id, action) => {
+                alert(`${action} triggered for ${id}`);
+            };
+
+            updateCounts();
+            renderApprovals();
+        });
+    </script>
+</body>
+
+</html>
