@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "./StatusBadge";
 
 interface TaskInfo {
@@ -57,7 +57,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
 
   useEffect(() => {
     // Load notes
-    supabase
+    supabaseAdmin
       .from("task_notes")
       .select("id, content, created_at, profiles:user_id ( full_name )")
       .eq("task_id", task.id)
@@ -70,15 +70,31 @@ const TaskDetailAdmin: React.FC<Props> = ({
         task.status
       )
     ) {
-      supabase
-        .from("payments")
-        .select("id, amount, method, status, proof_url, created_at")
-        .eq("invoice_id", task.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .then(({ data }) => {
-          if (data && data.length > 0) setPayment(data[0]);
-        });
+      const loadPayment = async () => {
+        // First find the invoice for this task (includes amount)
+        const { data: invoices } = await supabaseAdmin
+          .from("invoices")
+          .select("id, amount")
+          .eq("task_id", task.id)
+          .order("issued_at", { ascending: false })
+          .limit(1);
+
+        if (invoices && invoices.length > 0) {
+          // Then find payments for that invoice
+          const { data: payments } = await supabaseAdmin
+            .from("payments")
+            .select("id, status, proof_url, created_at")
+            .eq("invoice_id", invoices[0].id)
+            .order("created_at", { ascending: false })
+            .limit(1);
+
+          if (payments && payments.length > 0) {
+            // Merge invoice amount into payment object for display
+            setPayment({ ...payments[0], amount: invoices[0].amount, method: "bank_transfer" });
+          }
+        }
+      };
+      loadPayment();
     }
   }, [task.id, task.status]);
 
@@ -90,14 +106,14 @@ const TaskDetailAdmin: React.FC<Props> = ({
       data: { user },
     } = await supabase.auth.getUser();
 
-    const { error } = await supabase.from("task_notes").insert({
+    const { error } = await supabaseAdmin.from("task_notes").insert({
       task_id: task.id,
       user_id: user?.id,
       content: newNote.trim(),
     });
 
     if (!error) {
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("task_notes")
         .select("id, content, created_at, profiles:user_id ( full_name )")
         .eq("task_id", task.id)
@@ -110,12 +126,20 @@ const TaskDetailAdmin: React.FC<Props> = ({
 
   const updateStatus = async () => {
     setUpdatingStatus(true);
-    const { error } = await supabase
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabaseAdmin
       .from("tasks")
       .update({ status: newStatus })
       .eq("id", task.id);
     if (error) alert("Failed: " + error.message);
     else {
+      // Record status history
+      await supabaseAdmin.from("task_status_history").insert({
+        task_id: task.id,
+        status: newStatus,
+        changed_by: user?.id,
+        note: `Status updated to ${newStatus}`,
+      });
       setShowStatusModal(false);
       onStatusChange?.();
     }
@@ -124,12 +148,19 @@ const TaskDetailAdmin: React.FC<Props> = ({
 
   const declineTask = async () => {
     setDeclining(true);
-    const { error } = await supabase
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabaseAdmin
       .from("tasks")
       .update({ status: "Closed" })
       .eq("id", task.id);
     if (error) alert("Failed: " + error.message);
     else {
+      await supabaseAdmin.from("task_status_history").insert({
+        task_id: task.id,
+        status: "Closed",
+        changed_by: user?.id,
+        note: "Task declined by admin",
+      });
       setShowDeclineModal(false);
       onStatusChange?.();
     }
@@ -142,7 +173,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
       data: { user },
     } = await supabase.auth.getUser();
 
-    await supabase
+    await supabaseAdmin
       .from("payments")
       .update({
         status: "verified",
@@ -151,17 +182,23 @@ const TaskDetailAdmin: React.FC<Props> = ({
       })
       .eq("id", payment.id);
 
-    await supabase
+    await supabaseAdmin
       .from("tasks")
       .update({ status: "Paid" })
       .eq("id", task.id);
+
+    // Update invoice status to "paid"
+    await supabaseAdmin
+      .from("invoices")
+      .update({ status: "paid" })
+      .eq("task_id", task.id);
 
     onStatusChange?.();
   };
 
   const flagPayment = async () => {
     if (!payment) return;
-    await supabase
+    await supabaseAdmin
       .from("payments")
       .update({ status: "rejected" })
       .eq("id", payment.id);

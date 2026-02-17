@@ -552,7 +552,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
       case TaskStatus.CLOSED:
         return renderReportSection();
       default:
-        return renderTimelineSection();
+        return null;
     }
   };
 

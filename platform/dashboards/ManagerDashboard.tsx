@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus, UserRole, ApprovalItem } from "../../types";
 import "../../lib/chartSetup";
 import { Line, Doughnut } from "react-chartjs-2";
@@ -41,21 +41,21 @@ const ManagerDashboard: React.FC = () => {
       setLoading(true);
 
       // Load all tasks
-      const { data: tasksData } = await supabase
+      const { data: tasksData } = await supabaseAdmin
         .from("tasks")
         .select("id, service_type, location, status, created_at")
         .order("created_at", { ascending: false });
       setTasks(tasksData || []);
 
       // Load agents
-      const { data: agentsData } = await supabase
+      const { data: agentsData } = await supabaseAdmin
         .from("profiles")
         .select("id, full_name")
         .eq("role", UserRole.AGENT);
       setAgents(agentsData || []);
 
       // Load pending approvals
-      const { data: approvalsData } = await supabase
+      const { data: approvalsData } = await supabaseAdmin
         .from("approvals")
         .select("*")
         .eq("status", "pending")
@@ -64,7 +64,7 @@ const ManagerDashboard: React.FC = () => {
       setApprovals(approvalsData || []);
 
       // Load recent alerts
-      const { data: alertData } = await supabase
+      const { data: alertData } = await supabaseAdmin
         .from("notifications")
         .select("id, title, description, type, is_critical, created_at")
         .or("target_role.eq.Manager,target_role.is.null")

@@ -233,26 +233,65 @@ const ManageTasks: React.FC = () => {
             Assign Agent
           </button>
         );
+      case "Assigned":
+        return (
+          <div className="flex gap-2 justify-end">
+            <button
+              onClick={() => {
+                setDetailTask(task);
+                setDetailReadOnly(false);
+              }}
+              className="px-3 py-2 bg-white border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-50"
+            >
+              Details
+            </button>
+            <button
+              onClick={() => setAssignTaskId(task.id)}
+              className="px-3 py-2 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-100"
+            >
+              Reassign
+            </button>
+          </div>
+        );
       case "In Progress":
         return (
-          <button
-            onClick={() => showToast(`Monitoring live progress for #${task.id.slice(0, 8).toUpperCase()}`)}
-            className="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-100"
-          >
-            Monitor
-          </button>
+          <div className="flex gap-2 justify-end">
+            <button
+              onClick={() => {
+                setDetailTask(task);
+                setDetailReadOnly(false);
+              }}
+              className="px-3 py-2 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-100"
+            >
+              Monitor
+            </button>
+            <button
+              onClick={() => setAssignTaskId(task.id)}
+              className="px-3 py-2 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-100"
+            >
+              Reassign
+            </button>
+          </div>
         );
       case "Awaiting Report":
         return (
-          <button
-            onClick={() => {
-              setReviewTaskId(task.id);
-              setReviewTaskService(task.service_type);
-            }}
-            className="px-4 py-2 bg-orange-500 text-white rounded-lg text-xs font-bold hover:bg-orange-600"
-          >
-            Review
-          </button>
+          <div className="flex gap-2 justify-end">
+            <button
+              onClick={() => {
+                setReviewTaskId(task.id);
+                setReviewTaskService(task.service_type);
+              }}
+              className="px-3 py-2 bg-orange-500 text-white rounded-lg text-xs font-bold hover:bg-orange-600"
+            >
+              Review
+            </button>
+            <button
+              onClick={() => setAssignTaskId(task.id)}
+              className="px-3 py-2 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-100"
+            >
+              Reassign
+            </button>
+          </div>
         );
       case "Completed":
       case "Closed":

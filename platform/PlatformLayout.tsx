@@ -64,9 +64,12 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
     if (user.role === UserRole.MANAGER) {
       return [
         ...baseItems,
+        { name: "Task Management", path: "/app/manage-tasks", icon: "📋" },
         { name: "Approvals", path: "/app/approvals", icon: "✅" },
         { name: "Team Status", path: "/app/team", icon: "🤝" },
         { name: "Assignments", path: "/app/assignments", icon: "📌" },
+        { name: "Invoices", path: "/app/invoices-admin", icon: "📄" },
+        { name: "Payments", path: "/app/payments", icon: "💰" },
         { name: "Reports", path: "/app/manager-reports", icon: "📈" },
         { name: "Notifications", path: "/app/manager-notifications", icon: "🔔" },
       ];

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { ApprovalItem } from "../../types";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 import StatusBadge from "../components/StatusBadge";
@@ -15,7 +15,7 @@ const ManagerApprovals: React.FC = () => {
   useEffect(() => {
     const fetchApprovals = async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("approvals")
         .select("*")
         .eq("status", "pending")
@@ -61,7 +61,7 @@ const ManagerApprovals: React.FC = () => {
 
   const handleBulkApprove = async () => {
     const ids = Array.from(selected);
-    await supabase
+    await supabaseAdmin
       .from("approvals")
       .update({ status: "approved" })
       .in("id", ids);
@@ -70,7 +70,7 @@ const ManagerApprovals: React.FC = () => {
   };
 
   const handleApprove = async (id: string) => {
-    await supabase.from("approvals").update({ status: "approved" }).eq("id", id);
+    await supabaseAdmin.from("approvals").update({ status: "approved" }).eq("id", id);
     setApprovals((prev) => prev.filter((a) => a.id !== id));
   };
 

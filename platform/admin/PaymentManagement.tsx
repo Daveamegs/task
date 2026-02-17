@@ -145,7 +145,7 @@ const PaymentManagement: React.FC = () => {
         task_id: invoice.task_id,
         status: "Paid",
         changed_by: user?.id,
-        note: "Payment verified by admin",
+        note: "Payment verified",
       });
 
       // 6. Send client notification
