@@ -98,7 +98,7 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
           <span className="font-bold tracking-tight">OneUs Platform</span>
         </div>
 
-        <nav className="flex-grow px-4 space-y-2 mt-4">
+        <nav className="flex-grow px-4 space-y-2 mt-4 overflow-y-auto">
           {menuItems.map((item) => (
             <Link
               key={item.path}
