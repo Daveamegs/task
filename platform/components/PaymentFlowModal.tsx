@@ -77,6 +77,36 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
       note: "Payment proof uploaded by client",
     });
 
+    // Notify admin about payment proof submission
+    await supabaseAdmin.from("notifications").insert([
+      {
+        title: "Payment Proof Uploaded",
+        description: "A client has uploaded payment proof and is awaiting verification.",
+        type: "payment",
+        target_role: "Admin",
+        is_read: false,
+      },
+      {
+        title: "Payment Proof Uploaded",
+        description: "A client has uploaded payment proof and is awaiting verification.",
+        type: "payment",
+        target_role: "Manager",
+        is_read: false,
+      },
+    ]);
+
+    // Also notify client
+    if (user) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: user.id,
+        task_id: invoice.task_id,
+        title: "Payment Proof Submitted",
+        message: "Your payment proof has been submitted. Our team will verify it shortly.",
+        type: "payment",
+        is_read: false,
+      });
+    }
+
     setUploading(false);
     setStep("processing");
   };

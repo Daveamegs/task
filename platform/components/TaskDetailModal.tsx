@@ -84,7 +84,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
       setLoading(true);
 
       // Fetch invoice for relevant statuses
-      if ([TaskStatus.INVOICED, TaskStatus.PENDING_INVOICE, TaskStatus.PAYMENT_PENDING, TaskStatus.PAID].includes(task.status as TaskStatus)) {
+      if ([TaskStatus.INVOICED, TaskStatus.PENDING_INVOICE, TaskStatus.PAYMENT_PENDING, TaskStatus.PAID, TaskStatus.ASSIGNED, TaskStatus.IN_PROGRESS, TaskStatus.AWAITING_REPORT, TaskStatus.COMPLETED, TaskStatus.CLOSED].includes(task.status as TaskStatus)) {
         const { data } = await supabaseAdmin
           .from("invoices")
           .select("id, amount, status, issued_at, admin_note")
@@ -267,7 +267,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
                   onClick={() => setShowPaymentFlow(true)}
                   className="flex-1 px-4 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all text-sm flex items-center justify-center gap-2"
                 >
-                  <span>&#10003;</span> Approve &amp; Pay
+                  <span>&#10003;</span> Review &amp; Pay
                 </button>
               </div>
             )}
@@ -286,110 +286,33 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
 
   const renderUploadProofSection = () => (
     <div className="py-4 space-y-4">
-      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Upload Payment Proof</h4>
+      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Payment Pending</h4>
 
-      {uploadSuccess ? (
-        <div className="text-center py-8">
-          <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl text-green-500">&#10003;</span>
-          </div>
-          <p className="text-sm font-bold text-green-700 mb-1">Payment Proof Submitted!</p>
-          <p className="text-xs text-gray-500">Your payment is being verified. You'll be notified once confirmed.</p>
+      {/* Amount Due Card */}
+      {invoice && (
+        <div className="bg-gradient-to-r from-[#2E3192] to-[#1a1d6b] rounded-2xl p-5 text-white relative overflow-hidden">
+          <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-xl" />
+          <p className="text-xs text-white/60 font-bold uppercase mb-1">Amount Due</p>
+          <p className="text-3xl font-black">
+            &#8358;{invoice.amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+          </p>
+          <p className="text-xs text-white/50 mt-1">
+            Due by {new Date(new Date(invoice.issued_at).getTime() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          </p>
         </div>
-      ) : (
-        <>
-          {/* Amount Due Card */}
-          {invoice && (
-            <div className="bg-gradient-to-r from-[#2E3192] to-[#1a1d6b] rounded-2xl p-5 text-white relative overflow-hidden">
-              <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-xl" />
-              <p className="text-xs text-white/60 font-bold uppercase mb-1">Amount Due</p>
-              <p className="text-3xl font-black">
-                &#8358;{invoice.amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-              </p>
-              <p className="text-xs text-white/50 mt-1">
-                Due by {new Date(new Date(invoice.issued_at).getTime() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-              </p>
-            </div>
-          )}
-
-          {/* Bank Transfer Details */}
-          <div className="bg-orange-50 border border-orange-100 rounded-xl p-4 space-y-2">
-            <p className="text-xs font-bold text-orange-700 flex items-center gap-1">
-              <span>&#127974;</span> Bank Transfer Details
-            </p>
-            <div className="space-y-1.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-gray-500">Bank</span>
-                <span className="font-bold text-gray-700">GTBank (Guaranty Trust)</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Account Name</span>
-                <span className="font-bold text-gray-700">OneUs Global Services</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Account Number</span>
-                <span className="font-mono font-bold text-gray-700">0123456789</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Drag & Drop Upload Area */}
-          <div
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={handleDrop}
-            className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all ${
-              dragOver
-                ? "border-[#2E3192] bg-blue-50"
-                : uploadFile
-                ? "border-green-300 bg-green-50"
-                : "border-gray-200 hover:border-[#2E3192]"
-            }`}
-          >
-            <input
-              type="file"
-              accept="image/*,.pdf"
-              onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-              className="hidden"
-              id="proof-upload"
-            />
-            <label htmlFor="proof-upload" className="cursor-pointer block">
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 ${
-                uploadFile ? "bg-green-100" : "bg-gray-100"
-              }`}>
-                <span className="text-xl">{uploadFile ? "&#128206;" : "&#8679;"}</span>
-              </div>
-              {uploadFile ? (
-                <>
-                  <p className="text-sm font-bold text-green-700">{uploadFile.name}</p>
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    {(uploadFile.size / 1024).toFixed(0)} KB — Click to change
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-bold text-gray-700">
-                    Drag &amp; drop or click to upload
-                  </p>
-                  <p className="text-[10px] text-gray-400 mt-1">PNG, JPG, or PDF (max 5MB)</p>
-                </>
-              )}
-            </label>
-          </div>
-
-          <button
-            onClick={handleUploadProof}
-            disabled={!uploadFile || uploading}
-            className="w-full px-6 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {uploading ? (
-              "Uploading..."
-            ) : (
-              <><span>&#128274;</span> Submit Proof of Payment</>
-            )}
-          </button>
-        </>
       )}
+
+      <div className="bg-orange-50 border border-orange-100 rounded-xl p-4 text-center">
+        <p className="text-sm font-bold text-orange-700 mb-1">Payment Proof Required</p>
+        <p className="text-xs text-gray-500">Complete your payment and upload proof to proceed.</p>
+      </div>
+
+      <button
+        onClick={() => setShowPaymentFlow(true)}
+        className="w-full px-6 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all flex items-center justify-center gap-2"
+      >
+        <span>&#128274;</span> Make Payment
+      </button>
     </div>
   );
 
@@ -451,7 +374,7 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
                 )}
                 {active && step.status === TaskStatus.INVOICED && (
                   <div className="mt-2 px-3 py-2 bg-orange-50 border border-orange-100 rounded-lg text-xs text-orange-600 font-bold">
-                    &#9888; Action Required — Review and approve the invoice
+                    &#9888; Action Required — Review invoice and make payment
                   </div>
                 )}
               </div>

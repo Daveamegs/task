@@ -85,7 +85,50 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
 
   const updateStatus = async (newStatus: TaskStatus) => {
     setStatusUpdating(true);
+    const { data: { user } } = await supabase.auth.getUser();
+
     await supabaseAdmin.from("tasks").update({ status: newStatus }).eq("id", taskId);
+
+    // Record status history
+    await supabaseAdmin.from("task_status_history").insert({
+      task_id: taskId,
+      status: newStatus,
+      changed_by: user?.id,
+      note: `Agent updated status to ${newStatus}`,
+    });
+
+    // Notify Manager and Admin about the status change
+    await supabaseAdmin.from("notifications").insert([
+      {
+        title: `Task ${newStatus}`,
+        description: `Task #${taskId.slice(0, 8)} status updated to "${newStatus}" by agent.`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      },
+      {
+        title: `Task ${newStatus}`,
+        description: `Task #${taskId.slice(0, 8)} status updated to "${newStatus}" by agent.`,
+        type: "task_update",
+        target_role: "Admin",
+        is_read: false,
+      },
+    ]);
+
+    // Notify client about the status change
+    if (task?.client_id) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: task.client_id,
+        task_id: taskId,
+        title: `Task ${newStatus}`,
+        message: newStatus === TaskStatus.IN_PROGRESS
+          ? "Your task is now being worked on by an agent."
+          : `Your task status has been updated to "${newStatus}".`,
+        type: "task_update",
+        is_read: false,
+      });
+    }
+
     setTask((prev) => prev ? { ...prev, status: newStatus } : null);
     setStatusUpdating(false);
   };
@@ -160,6 +203,36 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
       alert("Could not add note: " + error.message);
       setAddingNote(false);
       return;
+    }
+
+    // Notify Manager and Admin about the new note
+    await supabaseAdmin.from("notifications").insert([
+      {
+        title: "Agent Note Added",
+        description: `Agent added a note on task #${taskId.slice(0, 8)}: "${newNote.slice(0, 80)}${newNote.length > 80 ? "..." : ""}"`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      },
+      {
+        title: "Agent Note Added",
+        description: `Agent added a note on task #${taskId.slice(0, 8)}: "${newNote.slice(0, 80)}${newNote.length > 80 ? "..." : ""}"`,
+        type: "task_update",
+        target_role: "Admin",
+        is_read: false,
+      },
+    ]);
+
+    // Notify client about the update
+    if (task?.client_id) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: task.client_id,
+        task_id: taskId,
+        title: "Task Update",
+        message: `Agent added an update on your task: "${newNote.slice(0, 100)}${newNote.length > 100 ? "..." : ""}"`,
+        type: "task_update",
+        is_read: false,
+      });
     }
 
     setNewNote("");

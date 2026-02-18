@@ -23,6 +23,8 @@ const PaymentManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
 
   // Detail modal
@@ -77,9 +79,12 @@ const PaymentManagement: React.FC = () => {
         p.id.toLowerCase().includes(search.toLowerCase()) ||
         p.client?.full_name?.toLowerCase().includes(search.toLowerCase());
       const matchStatus = !statusFilter || p.status === statusFilter;
-      return matchSearch && matchStatus;
+      const pDate = new Date(p.created_at);
+      const matchDateFrom = !dateFrom || pDate >= new Date(dateFrom);
+      const matchDateTo = !dateTo || pDate <= new Date(dateTo + "T23:59:59");
+      return matchSearch && matchStatus && matchDateFrom && matchDateTo;
     });
-  }, [payments, search, statusFilter]);
+  }, [payments, search, statusFilter, dateFrom, dateTo]);
 
   const paged = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
@@ -88,7 +93,7 @@ const PaymentManagement: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, dateFrom, dateTo]);
 
   const stats = useMemo(() => {
     const totalRevenue = payments
@@ -266,6 +271,34 @@ const PaymentManagement: React.FC = () => {
                 </button>
               ))}
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 mt-3">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold text-gray-400 uppercase">From</label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192] text-gray-600"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold text-gray-400 uppercase">To</label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192] text-gray-600"
+              />
+            </div>
+            {(dateFrom || dateTo) && (
+              <button
+                onClick={() => { setDateFrom(""); setDateTo(""); }}
+                className="px-3 py-2 bg-gray-50 text-gray-500 rounded-lg text-xs font-bold hover:bg-gray-100 transition-colors"
+              >
+                Clear Dates
+              </button>
+            )}
           </div>
         </div>
 

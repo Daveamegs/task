@@ -381,6 +381,83 @@ const ManagerDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* Tasks In Progress */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold" style={{ color: "#2E3192" }}>Tasks In Progress</h3>
+          <button
+            onClick={() => navigate("/app/manage-tasks")}
+            className="text-[10px] font-bold text-[#2E3192] hover:underline"
+          >
+            View All Tasks
+          </button>
+        </div>
+        {(() => {
+          const activeTasks = tasks.filter((t) =>
+            [TaskStatus.ASSIGNED, TaskStatus.IN_PROGRESS, TaskStatus.AWAITING_REPORT].includes(t.status as TaskStatus)
+          );
+          if (activeTasks.length === 0) {
+            return <p className="text-sm text-gray-400 text-center py-4">No tasks currently in progress.</p>;
+          }
+          return (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="text-[10px] font-bold text-gray-400 uppercase border-b border-gray-50">
+                    <th className="pb-3 pr-4">Task ID</th>
+                    <th className="pb-3 pr-4">Service</th>
+                    <th className="pb-3 pr-4">Location</th>
+                    <th className="pb-3 pr-4">Status</th>
+                    <th className="pb-3 pr-4">Created</th>
+                    <th className="pb-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {activeTasks.slice(0, 10).map((t) => (
+                    <tr key={t.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="py-3 pr-4">
+                        <span className="text-xs font-mono font-bold text-[#2E3192]">
+                          #{t.id.slice(0, 8)}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-sm font-bold text-gray-900">{t.service_type}</td>
+                      <td className="py-3 pr-4 text-xs text-gray-500">{t.location}</td>
+                      <td className="py-3 pr-4">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          t.status === TaskStatus.IN_PROGRESS
+                            ? "bg-blue-100 text-blue-700"
+                            : t.status === TaskStatus.ASSIGNED
+                            ? "bg-purple-100 text-purple-700"
+                            : "bg-orange-100 text-orange-700"
+                        }`}>
+                          {t.status}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-gray-400">
+                        {new Date(t.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          onClick={() => navigate("/app/manage-tasks")}
+                          className="px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-[10px] font-bold hover:bg-gray-200 transition-colors"
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {activeTasks.length > 10 && (
+                <p className="text-[10px] text-gray-400 text-center mt-3">
+                  Showing 10 of {activeTasks.length} active tasks
+                </p>
+              )}
+            </div>
+          );
+        })()}
+      </div>
+
       {/* Agent Performance */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <div className="flex items-center justify-between mb-4">

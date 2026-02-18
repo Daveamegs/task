@@ -23,52 +23,61 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
+  const fetchNotifications = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    // Use client_notifications for clients, notifications for other roles
+    const table =
+      userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
+
+    let query;
+    if (userRole === UserRole.CLIENT) {
+      query = supabaseAdmin
+        .from(table)
+        .select("id, title, message, type, is_read, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+    } else {
+      const roleFilter =
+        userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN
+          ? "target_role.eq.Admin,target_role.is.null"
+          : `target_role.eq.${userRole},target_role.is.null`;
+      query = supabaseAdmin
+        .from(table)
+        .select("id, title, description, type, is_read, created_at")
+        .or(roleFilter)
+        .order("created_at", { ascending: false })
+        .limit(10);
+    }
+
+    const { data } = await query;
+    if (data) {
+      const mapped = data.map((n: any) => ({
+        id: n.id,
+        title: n.title,
+        description: n.description || n.message || "",
+        type: n.type,
+        is_read: n.is_read,
+        created_at: n.created_at,
+      }));
+      setNotifications(mapped);
+      setUnreadCount(mapped.filter((n) => !n.is_read).length);
+    }
+  };
+
   useEffect(() => {
-    const fetchNotifications = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Try notifications table (role-based) first, fallback to client_notifications
-      const table =
-        userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
-
-      let query;
-      if (userRole === UserRole.CLIENT) {
-        query = supabaseAdmin
-          .from(table)
-          .select("id, title, message, type, is_read, created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(5);
-      } else {
-        const roleFilter =
-          userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN
-            ? "target_role.eq.admin,target_role.is.null"
-            : `target_role.eq.${userRole},target_role.is.null`;
-        query = supabaseAdmin
-          .from(table)
-          .select("id, title, description, type, is_read, created_at")
-          .or(roleFilter)
-          .order("created_at", { ascending: false })
-          .limit(5);
-      }
-
-      const { data } = await query;
-      if (data) {
-        const mapped = data.map((n: any) => ({
-          id: n.id,
-          title: n.title,
-          description: n.description || n.message || "",
-          type: n.type,
-          is_read: n.is_read,
-          created_at: n.created_at,
-        }));
-        setNotifications(mapped);
-        setUnreadCount(mapped.filter((n) => !n.is_read).length);
-      }
-    };
-
     fetchNotifications();
+
+    // Subscribe to realtime changes for live notification updates
+    const table = userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
+    const channel = supabase
+      .channel(`notif-dropdown-${userRole}`)
+      .on("postgres_changes", { event: "*", schema: "public", table }, () => fetchNotifications())
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
   }, [userRole]);
 
   // Close on outside click

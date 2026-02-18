@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 
 const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [serviceType, setServiceType] = useState("Property Visit");
@@ -51,6 +51,24 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       setIsLoading(false);
       return;
     }
+
+    // Notify admin and manager about new task submission
+    await supabaseAdmin.from("notifications").insert([
+      {
+        title: "New Task Submitted",
+        description: `New ${finalServiceType} request in ${state}.`,
+        type: "task_update",
+        target_role: "Admin",
+        is_read: false,
+      },
+      {
+        title: "New Task Submitted",
+        description: `New ${finalServiceType} request in ${state}.`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      },
+    ]);
 
     alert("Task submitted successfully");
     onClose();
