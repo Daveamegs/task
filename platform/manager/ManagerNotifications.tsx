@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useMemo } from "react";
-import { supabase, supabaseAdmin } from "../../lib/supabase";
+import React, { useState, useEffect, useMemo } from "react";
+import { supabaseAdmin } from "../../lib/supabase";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
+import Pagination from "../components/Pagination";
 
-interface ManagerNotification {
+interface Notification {
   id: string;
   title: string;
   description: string;
@@ -12,46 +13,23 @@ interface ManagerNotification {
   created_at: string;
 }
 
-const typeIcons: Record<string, string> = {
-  assignment: "\u{1F4CC}",
-  task_update: "\u{1F4CB}",
-  payment: "\u{1F4B0}",
-  alert: "\u{26A0}\uFE0F",
-  message: "\u{1F4E9}",
-  default: "\u{1F514}",
+const PAGE_SIZE = 10;
+
+const typeConfig: Record<string, { icon: string; iconBg: string; iconColor: string }> = {
+  task_update: { icon: "&#9881;", iconBg: "bg-blue-50", iconColor: "text-blue-600" },
+  invoice: { icon: "&#128179;", iconBg: "bg-orange-50", iconColor: "text-orange-500" },
+  payment: { icon: "&#128176;", iconBg: "bg-green-50", iconColor: "text-green-600" },
+  report: { icon: "&#128196;", iconBg: "bg-indigo-50", iconColor: "text-indigo-600" },
+  system: { icon: "&#128276;", iconBg: "bg-gray-50", iconColor: "text-gray-500" },
+  assignment: { icon: "&#128204;", iconBg: "bg-purple-50", iconColor: "text-purple-600" },
 };
 
 const ManagerNotifications: React.FC = () => {
-  const [notifications, setNotifications] = useState<ManagerNotification[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"all" | "unread" | "urgent">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
+  const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
-
-  const bulkMarkRead = async () => {
-    const ids = Array.from(selectedIds);
-    await supabaseAdmin.from("notifications").update({ is_read: true }).in("id", ids);
-    setNotifications((prev) =>
-      prev.map((n) => (selectedIds.has(n.id) ? { ...n, is_read: true } : n))
-    );
-    setSelectedIds(new Set());
-  };
-
-  const bulkDelete = async () => {
-    const ids = Array.from(selectedIds);
-    for (const id of ids) {
-      await supabaseAdmin.from("notifications").delete().eq("id", id);
-    }
-    setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
-    setSelectedIds(new Set());
-  };
 
   const loadNotifications = async () => {
     setLoading(true);
@@ -70,79 +48,102 @@ const ManagerNotifications: React.FC = () => {
     loadNotifications();
   }, []);
 
-  const markRead = async (id: string) => {
-    await supabaseAdmin.from("notifications").update({ is_read: true }).eq("id", id);
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-    );
-  };
-
-  const markAllRead = async () => {
-    const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
-    if (unreadIds.length === 0) return;
-    await supabaseAdmin.from("notifications").update({ is_read: true }).in("id", unreadIds);
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-  };
-
-  const deleteNotification = async (id: string) => {
-    await supabaseAdmin.from("notifications").delete().eq("id", id);
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  };
-
   const filtered = useMemo(() => {
-    if (tab === "unread") return notifications.filter((n) => !n.is_read);
-    if (tab === "urgent") return notifications.filter((n) => n.is_critical);
+    if (filter === "unread") return notifications.filter((n) => !n.is_read);
+    if (filter === "read") return notifications.filter((n) => n.is_read);
     return notifications;
-  }, [notifications, tab]);
+  }, [notifications, filter]);
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
-  const urgentCount = notifications.filter((n) => n.is_critical).length;
+  const paged = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, page]);
 
-  const timeAgo = (dateStr: string) => {
-    const diff = Date.now() - new Date(dateStr).getTime();
+  useEffect(() => { setPage(1); }, [filter]);
+
+  const unreadCount = useMemo(() => notifications.filter((n) => !n.is_read).length, [notifications]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const markAsRead = async (ids: string[]) => {
+    await supabaseAdmin
+      .from("notifications")
+      .update({ is_read: true })
+      .in("id", ids);
+
+    setNotifications((prev) =>
+      prev.map((n) => ids.includes(n.id) ? { ...n, is_read: true } : n)
+    );
+    setSelectedIds(new Set());
+  };
+
+  const markAllAsRead = async () => {
+    const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
+    if (unreadIds.length > 0) await markAsRead(unreadIds);
+  };
+
+  const deleteSelected = async () => {
+    const ids = Array.from(selectedIds);
+    await supabaseAdmin.from("notifications").delete().in("id", ids);
+    setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
+    setSelectedIds(new Set());
+  };
+
+  const timeAgo = (date: string) => {
+    const diff = Date.now() - new Date(date).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "Just now";
     if (mins < 60) return `${mins}m ago`;
     const hrs = Math.floor(mins / 60);
     if (hrs < 24) return `${hrs}h ago`;
     const days = Math.floor(hrs / 24);
-    if (days < 7) return `${days}d ago`;
-    return new Date(dateStr).toLocaleDateString();
+    return `${days}d ago`;
   };
 
+  if (loading) return <div className="p-8 text-center text-gray-400">Loading notifications...</div>;
+
   return (
-    <div className="space-y-6">
+    <div className="p-8 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold" style={{ color: "#2E3192" }}>
-          Notifications
-        </h1>
+        <div>
+          <h1 className="text-2xl font-bold text-[#2E3192]">Notifications</h1>
+          {unreadCount > 0 && (
+            <p className="text-xs text-gray-500 mt-0.5">{unreadCount} unread</p>
+          )}
+        </div>
         {unreadCount > 0 && (
           <button
-            onClick={markAllRead}
-            className="px-4 py-2 bg-[#2E3192] text-white rounded-xl text-xs font-bold hover:opacity-90"
+            onClick={markAllAsRead}
+            className="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all"
           >
-            Mark All Read ({unreadCount})
+            Mark All as Read
           </button>
         )}
       </div>
 
-      {/* Tabs */}
+      {/* Filter Tabs */}
       <div className="flex gap-2">
-        {[
+        {([
           { key: "all" as const, label: "All", count: notifications.length },
           { key: "unread" as const, label: "Unread", count: unreadCount },
-          { key: "urgent" as const, label: "Urgent", count: urgentCount },
-        ].map((t) => (
+          { key: "read" as const, label: "Read", count: notifications.length - unreadCount },
+        ]).map((tab) => (
           <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              tab === t.key
+            key={tab.key}
+            onClick={() => setFilter(tab.key)}
+            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+              filter === tab.key
                 ? "bg-[#2E3192] text-white"
-                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                : "bg-gray-100 text-gray-500 hover:bg-gray-200"
             }`}
           >
-            {t.label} ({t.count})
+            {tab.label}
+            <span className="ml-1.5 opacity-70">({tab.count})</span>
           </button>
         ))}
       </div>
@@ -154,70 +155,73 @@ const ManagerNotifications: React.FC = () => {
         onSelectAll={() => setSelectedIds(new Set(filtered.map((n) => n.id)))}
         onDeselectAll={() => setSelectedIds(new Set())}
         actions={[
-          { label: "Mark Read", onClick: bulkMarkRead, variant: "primary" },
-          { label: "Delete", onClick: bulkDelete, variant: "danger" },
+          { label: "Mark Read", onClick: () => markAsRead(Array.from(selectedIds)), variant: "primary" },
+          { label: "Delete", onClick: deleteSelected, variant: "danger" },
         ]}
       />
 
-      {/* List */}
+      {/* Notification List */}
       <div className="space-y-3">
-        {loading && <div className="text-center py-8 text-gray-400">Loading...</div>}
-        {!loading && filtered.length === 0 && (
-          <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center text-gray-400">
-            No notifications.
+        {paged.map((notif) => {
+          const config = typeConfig[notif.type] || typeConfig.system;
+
+          return (
+            <div
+              key={notif.id}
+              className={`bg-white p-4 rounded-2xl border shadow-sm hover:shadow-md transition-all flex gap-4 items-start ${
+                !notif.is_read
+                  ? "border-l-4 border-l-[#2E3192] border-t border-r border-b border-t-gray-100 border-r-gray-100 border-b-gray-100"
+                  : "border-gray-100"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={selectedIds.has(notif.id)}
+                onChange={() => toggleSelect(notif.id)}
+                className="accent-[#2E3192] mt-2 flex-shrink-0"
+              />
+              <div className={`w-10 h-10 rounded-xl ${config.iconBg} ${config.iconColor} flex items-center justify-center text-lg flex-shrink-0`}>
+                <span dangerouslySetInnerHTML={{ __html: config.icon }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className={`text-sm ${!notif.is_read ? "font-bold text-gray-900" : "font-medium text-gray-600"}`}>
+                      {notif.title}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-0.5">{notif.description}</p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {!notif.is_read && (
+                      <span className="w-2 h-2 bg-[#2E3192] rounded-full animate-pulse" />
+                    )}
+                    <span className="text-xs text-gray-400">{timeAgo(notif.created_at)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {filtered.length === 0 && (
+          <div className="p-12 text-center text-gray-400">
+            <p className="text-3xl mb-2">&#128276;</p>
+            <p className="font-bold">No notifications</p>
+            <p className="text-xs">You're all caught up!</p>
           </div>
         )}
-        {filtered.map((notif) => (
-          <div
-            key={notif.id}
-            className={`bg-white rounded-2xl border p-5 flex items-start gap-4 transition-colors ${
-              notif.is_read ? "border-gray-100" : "border-blue-200 bg-blue-50/30"
-            } ${notif.is_critical ? "border-l-4 border-l-red-500" : ""}`}
-          >
-            <input
-              type="checkbox"
-              checked={selectedIds.has(notif.id)}
-              onChange={() => toggleSelect(notif.id)}
-              className="accent-[#2E3192] mt-1 flex-shrink-0"
-            />
-            <div className="text-2xl">
-              {typeIcons[notif.type] || typeIcons.default}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <p className="font-bold text-gray-900 text-sm">{notif.title}</p>
-                {notif.is_critical ? (
-                  <span className="px-2 py-0.5 bg-red-500 text-white rounded text-[8px] font-bold uppercase">
-                    HIGH
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 bg-gray-200 text-gray-500 rounded text-[8px] font-bold uppercase">
-                    NORMAL
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-gray-500">{notif.description}</p>
-              <p className="text-[10px] text-gray-400 mt-2">{timeAgo(notif.created_at)}</p>
-            </div>
-            <div className="flex gap-2">
-              {!notif.is_read && (
-                <button
-                  onClick={() => markRead(notif.id)}
-                  className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-[10px] font-bold hover:bg-blue-100"
-                >
-                  Mark Read
-                </button>
-              )}
-              <button
-                onClick={() => deleteNotification(notif.id)}
-                className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-[10px] font-bold hover:bg-red-100"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
       </div>
+
+      {filtered.length > PAGE_SIZE && (
+        <div className="bg-white rounded-2xl border border-gray-100">
+          <Pagination
+            currentPage={page}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </div>
+      )}
     </div>
   );
 };
