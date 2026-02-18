@@ -133,6 +133,24 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
       });
     }
 
+    // Notify the assigned agent
+    await supabaseAdmin.from("notifications").insert({
+      title: "New Task Assigned",
+      description: `You have been assigned to task #${taskId.slice(0, 8)}. Please review the details and begin work.`,
+      type: "task_update",
+      target_role: "Agent",
+      is_read: false,
+    });
+
+    // Notify Manager about the assignment
+    await supabaseAdmin.from("notifications").insert({
+      title: "Agent Assigned to Task",
+      description: `An agent has been assigned to task #${taskId.slice(0, 8)}.`,
+      type: "task_update",
+      target_role: "Manager",
+      is_read: false,
+    });
+
     setAssigning(null);
     onAssigned();
   };

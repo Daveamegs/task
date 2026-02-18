@@ -142,6 +142,41 @@ const InvoiceManagement: React.FC = () => {
     if (error) {
       alert("Failed to create invoice: " + error.message);
     } else {
+      // Notify client about the new invoice
+      if (!asDraft) {
+        const { data: task } = await supabase
+          .from("tasks")
+          .select("client_id")
+          .eq("id", createTaskId)
+          .single();
+
+        if (task) {
+          await supabase.from("client_notifications").insert({
+            user_id: task.client_id,
+            task_id: createTaskId,
+            title: "Invoice Generated",
+            message: `An invoice of \u20A6${invoiceTotal.toLocaleString()} has been generated for your task. Please review and make payment.`,
+            type: "invoice",
+            is_read: false,
+          });
+        }
+
+        // Update task status to Invoiced
+        await supabase
+          .from("tasks")
+          .update({ status: "Invoiced" })
+          .eq("id", createTaskId);
+      }
+
+      // Notify Manager about the new invoice
+      await supabase.from("notifications").insert({
+        title: asDraft ? "Invoice Draft Created" : "Invoice Created",
+        description: `Invoice of \u20A6${invoiceTotal.toLocaleString()} ${asDraft ? "drafted" : "issued"} for task #${createTaskId.slice(0, 8)}.`,
+        type: "invoice",
+        target_role: "Manager",
+        is_read: false,
+      });
+
       setShowCreate(false);
       resetCreateForm();
       loadInvoices();

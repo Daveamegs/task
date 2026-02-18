@@ -70,6 +70,15 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       },
     ]);
 
+    // Send confirmation notification to the client
+    await supabaseAdmin.from("client_notifications").insert({
+      user_id: user.id,
+      title: "Task Submitted Successfully",
+      message: `Your ${finalServiceType} request in ${state} has been submitted. An admin will review it and generate an invoice shortly.`,
+      type: "task_update",
+      is_read: false,
+    });
+
     alert("Task submitted successfully");
     onClose();
   };

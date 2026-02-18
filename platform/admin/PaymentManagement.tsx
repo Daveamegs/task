@@ -4,6 +4,50 @@ import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import AdminStatsCard from "../components/AdminStatsCard";
 
+// Helper component to load proof images with signed URL fallback
+const ProofImage: React.FC<{ url: string; className?: string; onClick?: () => void }> = ({ url, className, onClick }) => {
+  const [imgSrc, setImgSrc] = useState(url);
+  const [failed, setFailed] = useState(false);
+
+  const handleError = async () => {
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
+      const bucketPath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
+      if (bucketPath && bucketPath !== url) {
+        const { data } = await supabase.storage
+          .from("payment-proofs")
+          .createSignedUrl(bucketPath, 3600);
+        if (data?.signedUrl) {
+          setImgSrc(data.signedUrl);
+          return;
+        }
+      }
+    } catch {}
+    setFailed(true);
+  };
+
+  if (failed) {
+    return (
+      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+        <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#2E3192] underline mt-1 block">
+          Open in new tab
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={imgSrc}
+      alt="Payment proof"
+      className={className || "rounded-xl border max-h-60 object-contain w-full"}
+      onClick={onClick}
+      onError={handleError}
+    />
+  );
+};
+
 interface PaymentRow {
   id: string;
   invoice_id: string;
@@ -170,6 +214,15 @@ const PaymentManagement: React.FC = () => {
           is_read: false,
         });
       }
+
+      // Notify Manager about verified payment
+      await supabaseAdmin.from("notifications").insert({
+        title: "Payment Verified",
+        description: `Payment for task #${invoice.task_id.slice(0, 8)} has been verified. Task is ready for agent assignment.`,
+        type: "payment",
+        target_role: "Manager",
+        is_read: false,
+      });
     }
 
     setViewPayment(null);
@@ -184,6 +237,32 @@ const PaymentManagement: React.FC = () => {
       .update({ status: "rejected" })
       .eq("id", payment.id);
 
+    // Notify client about rejected payment
+    const { data: invoice } = await supabaseAdmin
+      .from("invoices")
+      .select("task_id")
+      .eq("id", payment.invoice_id)
+      .single();
+
+    if (invoice) {
+      const { data: task } = await supabaseAdmin
+        .from("tasks")
+        .select("client_id")
+        .eq("id", invoice.task_id)
+        .single();
+
+      if (task) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: task.client_id,
+          task_id: invoice.task_id,
+          title: "Payment Rejected",
+          message: "Your payment has been rejected. Please re-upload a valid proof of payment.",
+          type: "payment",
+          is_read: false,
+        });
+      }
+    }
+
     setViewPayment(null);
     setProcessing(false);
     loadPayments();
@@ -196,6 +275,32 @@ const PaymentManagement: React.FC = () => {
       .from("payments")
       .update({ status: "rejected" })
       .eq("id", flagPayment.id);
+
+    // Notify client about flagged payment
+    const { data: invoice } = await supabaseAdmin
+      .from("invoices")
+      .select("task_id")
+      .eq("id", flagPayment.invoice_id)
+      .single();
+
+    if (invoice) {
+      const { data: task } = await supabaseAdmin
+        .from("tasks")
+        .select("client_id")
+        .eq("id", invoice.task_id)
+        .single();
+
+      if (task) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: task.client_id,
+          task_id: invoice.task_id,
+          title: "Payment Flagged",
+          message: `Your payment has been flagged: ${flagReason}. ${flagNotes ? "Note: " + flagNotes : "Please re-upload a valid proof of payment."}`,
+          type: "payment",
+          is_read: false,
+        });
+      }
+    }
 
     setFlagPayment(null);
     setFlagReason("");
@@ -472,19 +577,27 @@ const PaymentManagement: React.FC = () => {
                     <p className="text-xs font-bold text-gray-400 uppercase">
                       Proof of Payment
                     </p>
-                    <button
-                      onClick={() => setZoomImage(viewPayment.proof_url)}
-                      className="text-[10px] font-bold text-[#2E3192] hover:underline"
-                    >
-                      View Full Size
-                    </button>
+                    {viewPayment.proof_url.startsWith("http") && (
+                      <button
+                        onClick={() => setZoomImage(viewPayment.proof_url)}
+                        className="text-[10px] font-bold text-[#2E3192] hover:underline"
+                      >
+                        View Full Size
+                      </button>
+                    )}
                   </div>
-                  <img
-                    src={viewPayment.proof_url}
-                    alt="Payment proof"
-                    className="rounded-xl border max-h-60 object-contain w-full cursor-pointer hover:opacity-90 transition-opacity"
-                    onClick={() => setZoomImage(viewPayment.proof_url)}
-                  />
+                  {viewPayment.proof_url.startsWith("http") ? (
+                    <ProofImage
+                      url={viewPayment.proof_url}
+                      className="rounded-xl border max-h-60 object-contain w-full cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => setZoomImage(viewPayment.proof_url)}
+                    />
+                  ) : (
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+                      <p className="text-xs text-orange-600 font-bold">Proof uploaded (file preview unavailable)</p>
+                      <p className="text-[10px] text-gray-400 mt-1">Ref: {viewPayment.proof_url}</p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -585,9 +698,8 @@ const PaymentManagement: React.FC = () => {
           className="fixed inset-0 bg-black/70 z-[200] flex items-center justify-center p-8 cursor-pointer"
           onClick={() => setZoomImage(null)}
         >
-          <img
-            src={zoomImage}
-            alt="Zoomed proof"
+          <ProofImage
+            url={zoomImage}
             className="max-w-full max-h-full rounded-xl shadow-2xl"
           />
         </div>

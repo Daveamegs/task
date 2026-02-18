@@ -70,6 +70,44 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
       note: note.trim() || `Status updated to ${selectedStatus}`,
     });
 
+    // Notify client about the status change
+    const { data: task } = await supabaseAdmin
+      .from("tasks")
+      .select("client_id")
+      .eq("id", taskId)
+      .single();
+
+    if (task) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: task.client_id,
+        task_id: taskId,
+        title: "Task Status Updated",
+        message: `Your task status has been updated to "${selectedStatus}".`,
+        type: "task_update",
+        is_read: false,
+      });
+    }
+
+    // Notify Manager about the status change
+    await supabaseAdmin.from("notifications").insert({
+      title: "Task Status Updated",
+      description: `Task #${taskId.slice(0, 8)} status changed to "${selectedStatus}".`,
+      type: "task_update",
+      target_role: "Manager",
+      is_read: false,
+    });
+
+    // Notify Agent if task is assigned or status affects them
+    if (["Assigned", "In Progress", "Awaiting Report", "Completed", "Closed"].includes(selectedStatus)) {
+      await supabaseAdmin.from("notifications").insert({
+        title: "Task Status Updated",
+        description: `Task #${taskId.slice(0, 8)} status changed to "${selectedStatus}".`,
+        type: "task_update",
+        target_role: "Agent",
+        is_read: false,
+      });
+    }
+
     setProcessing(false);
     onUpdated();
   };

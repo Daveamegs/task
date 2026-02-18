@@ -183,6 +183,36 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
     }
     // Otherwise keep at Awaiting Report — admin will review and move to Completed
 
+    // Notify Admin and Manager about the submitted report
+    await supabaseAdmin.from("notifications").insert([
+      {
+        title: "Report Submitted",
+        description: `Agent submitted a report for task #${taskId.slice(0, 8)}. Please review.`,
+        type: "task_update",
+        target_role: "Admin",
+        is_read: false,
+      },
+      {
+        title: "Report Submitted",
+        description: `Agent submitted a report for task #${taskId.slice(0, 8)}. Please review.`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      },
+    ]);
+
+    // Notify client that report is pending review
+    if (task?.client_id) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: task.client_id,
+        task_id: taskId,
+        title: "Report Submitted",
+        message: "The agent has submitted a report for your task. It is now pending admin review.",
+        type: "task_update",
+        is_read: false,
+      });
+    }
+
     setUploading(false);
     setSubmitted(true);
   };

@@ -2,6 +2,50 @@ import React, { useEffect, useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "./StatusBadge";
 
+// Helper component to load proof images with signed URL fallback
+const ProofImage: React.FC<{ url: string }> = ({ url }) => {
+  const [imgSrc, setImgSrc] = useState(url);
+  const [failed, setFailed] = useState(false);
+
+  const handleError = async () => {
+    // If public URL fails, try generating a signed URL from the storage path
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
+      const bucketPath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
+      if (bucketPath && bucketPath !== url) {
+        const { data } = await supabase.storage
+          .from("payment-proofs")
+          .createSignedUrl(bucketPath, 3600);
+        if (data?.signedUrl) {
+          setImgSrc(data.signedUrl);
+          return;
+        }
+      }
+    } catch {}
+    setFailed(true);
+  };
+
+  if (failed) {
+    return (
+      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+        <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#2E3192] underline mt-1 block">
+          Open in new tab
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={imgSrc}
+      alt="Payment proof"
+      className="rounded-lg border max-h-48 object-contain"
+      onError={handleError}
+    />
+  );
+};
+
 interface TaskInfo {
   id: string;
   service_type: string;
@@ -140,6 +184,34 @@ const TaskDetailAdmin: React.FC<Props> = ({
         changed_by: user?.id,
         note: `Status updated to ${newStatus}`,
       });
+
+      // Notify client about status change
+      const { data: taskData } = await supabaseAdmin
+        .from("tasks")
+        .select("client_id")
+        .eq("id", task.id)
+        .single();
+
+      if (taskData) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: taskData.client_id,
+          task_id: task.id,
+          title: "Task Status Updated",
+          message: `Your task status has been updated to "${newStatus}".`,
+          type: "task_update",
+          is_read: false,
+        });
+      }
+
+      // Notify Manager about the status change
+      await supabaseAdmin.from("notifications").insert({
+        title: "Task Status Updated",
+        description: `Task #${task.id.slice(0, 8)} status changed to "${newStatus}" by admin.`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      });
+
       setShowStatusModal(false);
       onStatusChange?.();
     }
@@ -161,6 +233,34 @@ const TaskDetailAdmin: React.FC<Props> = ({
         changed_by: user?.id,
         note: "Task declined by admin",
       });
+
+      // Notify client that task was declined
+      const { data: taskData } = await supabaseAdmin
+        .from("tasks")
+        .select("client_id")
+        .eq("id", task.id)
+        .single();
+
+      if (taskData) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: taskData.client_id,
+          task_id: task.id,
+          title: "Task Declined",
+          message: "Your task request has been declined by the admin. Please contact support for more details.",
+          type: "task_update",
+          is_read: false,
+        });
+      }
+
+      // Notify Manager about the declined task
+      await supabaseAdmin.from("notifications").insert({
+        title: "Task Declined",
+        description: `Task #${task.id.slice(0, 8)} has been declined and closed by admin.`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      });
+
       setShowDeclineModal(false);
       onStatusChange?.();
     }
@@ -193,6 +293,33 @@ const TaskDetailAdmin: React.FC<Props> = ({
       .update({ status: "paid" })
       .eq("task_id", task.id);
 
+    // Notify client that payment was verified
+    const { data: taskData } = await supabaseAdmin
+      .from("tasks")
+      .select("client_id")
+      .eq("id", task.id)
+      .single();
+
+    if (taskData) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: taskData.client_id,
+        task_id: task.id,
+        title: "Payment Verified",
+        message: "Your payment has been verified. An agent will be assigned to your task shortly.",
+        type: "payment",
+        is_read: false,
+      });
+    }
+
+    // Notify Manager about verified payment
+    await supabaseAdmin.from("notifications").insert({
+      title: "Payment Verified",
+      description: `Payment for task #${task.id.slice(0, 8)} has been verified.`,
+      type: "payment",
+      target_role: "Manager",
+      is_read: false,
+    });
+
     onStatusChange?.();
   };
 
@@ -202,6 +329,34 @@ const TaskDetailAdmin: React.FC<Props> = ({
       .from("payments")
       .update({ status: "rejected" })
       .eq("id", payment.id);
+
+    // Notify client that payment was flagged/rejected
+    const { data: taskData } = await supabaseAdmin
+      .from("tasks")
+      .select("client_id")
+      .eq("id", task.id)
+      .single();
+
+    if (taskData) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: taskData.client_id,
+        task_id: task.id,
+        title: "Payment Flagged",
+        message: "Your payment has been flagged for review. Please re-upload a valid proof of payment.",
+        type: "payment",
+        is_read: false,
+      });
+    }
+
+    // Notify Manager about flagged payment
+    await supabaseAdmin.from("notifications").insert({
+      title: "Payment Flagged",
+      description: `Payment for task #${task.id.slice(0, 8)} has been flagged/rejected.`,
+      type: "payment",
+      target_role: "Manager",
+      is_read: false,
+    });
+
     onStatusChange?.();
   };
 
@@ -399,11 +554,14 @@ const TaskDetailAdmin: React.FC<Props> = ({
                         <p className="text-xs text-gray-500 mb-2">
                           Proof of Payment:
                         </p>
-                        <img
-                          src={payment.proof_url}
-                          alt="Payment proof"
-                          className="rounded-lg border max-h-48 object-contain"
-                        />
+                        {payment.proof_url.startsWith("http") ? (
+                          <ProofImage url={payment.proof_url} />
+                        ) : (
+                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+                            <p className="text-xs text-orange-600 font-bold">Proof uploaded (file preview unavailable)</p>
+                            <p className="text-[10px] text-gray-400 mt-1">Ref: {payment.proof_url}</p>
+                          </div>
+                        )}
                       </div>
                     )}
                     {payment.status === "pending" && !readOnly && (
