@@ -43,4 +43,4 @@ An enterprise SaaS platform for location-based errand execution and representati
 - **Client**: Task submission & status tracking.
 
 ## Workflow Summary
-Client submits request -> Admin creates Invoice -> Client uploads Proof of Payment -> Admin Confirms -> Manager Assigns Agent -> Agent Executes & Reports -> Client Receives Confirmation.
+Client submits request -> Admin creates Invoice -> Client uploads Proof of Payment -> Admin Confirms -> Manager Assigns Agent -> Agent Executes & Reports -> Client Receives Confirmation...
