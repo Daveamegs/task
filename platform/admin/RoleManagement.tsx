@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import Toast from "../components/Toast";
 
 interface Permission {
   name: string;
@@ -40,6 +41,7 @@ const RoleManagement: React.FC = () => {
   const [editMode, setEditMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [roleCounts, setRoleCounts] = useState<Record<string, number>>({});
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   // Load dynamic role counts
   useEffect(() => {
@@ -111,7 +113,7 @@ const RoleManagement: React.FC = () => {
       .upsert(rows, { onConflict: "capability,role_name" });
 
     if (error) {
-      alert("Failed to save permissions: " + error.message);
+      setToast({ message: "Failed to save permissions: " + error.message, variant: "error" });
     }
 
     setSaving(false);
@@ -253,6 +255,10 @@ const RoleManagement: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+      )}
     </div>
   );
 };

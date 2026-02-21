@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
+import Toast from "./Toast";
 
 interface StatusUpdateModalProps {
   taskId: string;
@@ -43,6 +44,7 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const nextStatuses = statusFlow[currentStatus] || [];
 
@@ -58,7 +60,7 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
       .eq("id", taskId);
 
     if (error) {
-      alert("Failed to update status: " + error.message);
+      setToast({ message: "Failed to update status: " + error.message, variant: "error" });
       setProcessing(false);
       return;
     }
@@ -97,15 +99,24 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
       is_read: false,
     });
 
-    // Notify Agent if task is assigned or status affects them
+    // Notify the assigned agent specifically
     if (["Assigned", "In Progress", "Awaiting Report", "Completed", "Closed"].includes(selectedStatus)) {
-      await supabaseAdmin.from("notifications").insert({
-        title: "Task Status Updated",
-        description: `Task #${taskId.slice(0, 8)} status changed to "${selectedStatus}".`,
-        type: "task_update",
-        target_role: "Agent",
-        is_read: false,
-      });
+      const { data: assignment } = await supabaseAdmin
+        .from("task_assignments")
+        .select("agent_id")
+        .eq("task_id", taskId)
+        .single();
+
+      if (assignment?.agent_id) {
+        await supabaseAdmin.from("client_notifications").insert({
+          user_id: assignment.agent_id,
+          task_id: taskId,
+          title: "Task Status Updated",
+          message: `Task #${taskId.slice(0, 8).toUpperCase()} status changed to "${selectedStatus}".`,
+          type: "task_update",
+          is_read: false,
+        });
+      }
     }
 
     setProcessing(false);
@@ -189,6 +200,9 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
           )}
         </div>
       </div>
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+      )}
     </div>
   );
 };

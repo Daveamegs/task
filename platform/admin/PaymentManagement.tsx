@@ -4,35 +4,39 @@ import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import AdminStatsCard from "../components/AdminStatsCard";
 
-// Helper component to load proof images with signed URL fallback
+// Helper component to load proof images via signed URL
 const ProofImage: React.FC<{ url: string; className?: string; onClick?: () => void }> = ({ url, className, onClick }) => {
-  const [imgSrc, setImgSrc] = useState(url);
+  const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const handleError = async () => {
-    try {
+  useEffect(() => {
+    const loadSignedUrl = async () => {
+      let filePath = url;
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
-      const bucketPath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
-      if (bucketPath && bucketPath !== url) {
+      if (url.includes("/storage/v1/object/public/payment-proofs/")) {
+        filePath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
+      }
+      try {
         const { data } = await supabase.storage
           .from("payment-proofs")
-          .createSignedUrl(bucketPath, 3600);
-        if (data?.signedUrl) {
-          setImgSrc(data.signedUrl);
-          return;
-        }
-      }
-    } catch {}
-    setFailed(true);
-  };
+          .createSignedUrl(filePath, 3600);
+        if (data?.signedUrl) { setImgSrc(data.signedUrl); }
+        else { setFailed(true); }
+      } catch { setFailed(true); }
+      setLoading(false);
+    };
+    loadSignedUrl();
+  }, [url]);
 
-  if (failed) {
+  if (loading) {
+    return <div className="bg-gray-50 rounded-xl p-6 text-center"><p className="text-xs text-gray-400">Loading proof...</p></div>;
+  }
+
+  if (failed || !imgSrc) {
     return (
       <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
         <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#2E3192] underline mt-1 block">
-          Open in new tab
-        </a>
       </div>
     );
   }
@@ -43,7 +47,7 @@ const ProofImage: React.FC<{ url: string; className?: string; onClick?: () => vo
       alt="Payment proof"
       className={className || "rounded-xl border max-h-60 object-contain w-full"}
       onClick={onClick}
-      onError={handleError}
+      onError={() => setFailed(true)}
     />
   );
 };
@@ -577,27 +581,18 @@ const PaymentManagement: React.FC = () => {
                     <p className="text-xs font-bold text-gray-400 uppercase">
                       Proof of Payment
                     </p>
-                    {viewPayment.proof_url.startsWith("http") && (
-                      <button
-                        onClick={() => setZoomImage(viewPayment.proof_url)}
-                        className="text-[10px] font-bold text-[#2E3192] hover:underline"
-                      >
-                        View Full Size
-                      </button>
-                    )}
-                  </div>
-                  {viewPayment.proof_url.startsWith("http") ? (
-                    <ProofImage
-                      url={viewPayment.proof_url}
-                      className="rounded-xl border max-h-60 object-contain w-full cursor-pointer hover:opacity-90 transition-opacity"
+                    <button
                       onClick={() => setZoomImage(viewPayment.proof_url)}
-                    />
-                  ) : (
-                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
-                      <p className="text-xs text-orange-600 font-bold">Proof uploaded (file preview unavailable)</p>
-                      <p className="text-[10px] text-gray-400 mt-1">Ref: {viewPayment.proof_url}</p>
-                    </div>
-                  )}
+                      className="text-[10px] font-bold text-[#2E3192] hover:underline"
+                    >
+                      View Full Size
+                    </button>
+                  </div>
+                  <ProofImage
+                    url={viewPayment.proof_url}
+                    className="rounded-xl border max-h-60 object-contain w-full cursor-pointer hover:opacity-90 transition-opacity"
+                    onClick={() => setZoomImage(viewPayment.proof_url)}
+                  />
                 </div>
               )}
 

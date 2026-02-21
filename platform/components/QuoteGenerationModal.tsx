@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
+import Toast from "./Toast";
 
 interface TaskInfo {
   id: string;
@@ -20,6 +21,7 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
   const [baseFee, setBaseFee] = useState("");
   const [logistics, setLogistics] = useState("");
   const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const total =
     (parseFloat(baseFee) || 0) + (parseFloat(logistics) || 0);
@@ -38,7 +40,7 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
     });
 
     if (invError) {
-      alert("Failed to create invoice: " + invError.message);
+      setToast({ message: "Failed to create invoice: " + invError.message, variant: "error" });
       setSaving(false);
       return;
     }
@@ -49,7 +51,7 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
       .eq("id", task.id);
 
     if (taskError) {
-      alert("Invoice created but failed to update task: " + taskError.message);
+      setToast({ message: "Invoice created but failed to update task: " + taskError.message, variant: "warning" });
     }
 
     // Record status history
@@ -58,6 +60,17 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
       status: "Invoiced",
       changed_by: user?.id,
       note: `Quote generated: ₦${total.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`,
+    });
+
+    // Create approval item for Manager review
+    await supabaseAdmin.from("approvals").insert({
+      title: `Quote: ${task.service_type}`,
+      type: "Quote",
+      priority: "High",
+      description: `Invoice of \u20A6${total.toLocaleString("en-NG", { minimumFractionDigits: 2 })} generated for ${task.client?.full_name || "client"} — ${task.service_type} in ${task.location}`,
+      amount: total,
+      task_id: task.id,
+      created_by: user?.id,
     });
 
     // Send client notification about invoice
@@ -227,6 +240,9 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
           </div>
         </div>
       </div>
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+      )}
     </div>
   );
 };

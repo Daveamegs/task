@@ -137,7 +137,7 @@ const AdminDashboard: React.FC = () => {
       .from("tasks")
       .update({ status: "Pending Invoice" })
       .eq("id", taskId);
-    if (error) alert("Failed to approve task: " + error.message);
+    if (error) showToast("Failed to approve task: " + error.message);
     else await loadData();
     setProcessingId(null);
   };

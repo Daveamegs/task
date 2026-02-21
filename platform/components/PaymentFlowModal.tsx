@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
+import Toast from "./Toast";
 
 interface Props {
   invoice: { id: string; task_id: string; amount: number };
@@ -15,6 +16,7 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const formatCurrency = (n: number) =>
     "\u20A6" + n.toLocaleString("en-NG", { minimumFractionDigits: 2 });
@@ -23,7 +25,7 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
     if (paymentMethod === "bank") {
       setStep("upload");
     } else {
-      alert("Card payment integration coming soon. Please use bank transfer.");
+      setToast({ message: "Card payment integration coming soon. Please use bank transfer.", variant: "info" });
       setPaymentMethod("bank");
     }
   };
@@ -32,9 +34,7 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
     if (!uploadFile) return;
     setUploading(true);
 
-    let proofUrl = "proof-uploaded-" + Date.now();
-
-    // Try uploading to storage, fall back to placeholder if bucket doesn't exist
+    // Upload to private storage bucket
     const fileExt = uploadFile.name.split(".").pop();
     const filePath = `${invoice.task_id}/${Date.now()}.${fileExt}`;
 
@@ -42,12 +42,8 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
       .from("payment-proofs")
       .upload(filePath, uploadFile);
 
-    if (!storageError) {
-      const { data: urlData } = supabase.storage
-        .from("payment-proofs")
-        .getPublicUrl(filePath);
-      proofUrl = urlData.publicUrl;
-    }
+    // Store the file path (not public URL) since bucket is private
+    const proofUrl = storageError ? "proof-uploaded-" + Date.now() : filePath;
 
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -58,7 +54,7 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
     });
 
     if (insertError) {
-      alert("Failed to record payment: " + insertError.message);
+      setToast({ message: "Failed to record payment: " + insertError.message, variant: "error" });
       setUploading(false);
       return;
     }
@@ -75,6 +71,17 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
       status: "Payment Pending",
       changed_by: user?.id,
       note: "Payment proof uploaded by client",
+    });
+
+    // Create approval item for Manager/Admin verification
+    await supabaseAdmin.from("approvals").insert({
+      title: "Payment Verification",
+      type: "Expense",
+      priority: "High",
+      description: `Payment proof uploaded for \u20A6${invoice.amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })} — awaiting verification`,
+      amount: invoice.amount,
+      task_id: invoice.task_id,
+      created_by: user?.id,
     });
 
     // Notify admin about payment proof submission
@@ -318,7 +325,7 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
           onClick={() => { onComplete(); onClose(); }}
           className="px-6 py-3 bg-[#2E3192] text-white rounded-xl font-bold hover:bg-[#1e2060] transition-all"
         >
-          Go to My Tasks
+          Go to My Requests
         </button>
       </div>
     </div>
@@ -378,6 +385,9 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
           {step === "processing" && renderProcessingStep()}
           {step === "success" && renderSuccessStep()}
         </div>
+        {toast && (
+          <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+        )}
       </div>
     </div>
   );

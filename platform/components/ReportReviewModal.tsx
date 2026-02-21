@@ -95,32 +95,41 @@ const ReportReviewModal: React.FC<ReportReviewModalProps> = ({
       }
     }
 
-    // Notify the Agent about all report review outcomes
+    // Notify the specific assigned agent about report review outcomes
     if (status === "Assigned" || status === "In Progress" || status === "Completed") {
-      const agentMessages: Record<string, { title: string; description: string }> = {
-        Assigned: {
-          title: "Report Rejected",
-          description: `Your report for task #${taskId.slice(0, 8)} was rejected. The task has been reassigned.`,
-        },
-        "In Progress": {
-          title: "Correction Requested",
-          description: `A correction was requested on your report for task #${taskId.slice(0, 8)}: ${note || ""}`,
-        },
-        Completed: {
-          title: "Task Completed",
-          description: `Your report for task #${taskId.slice(0, 8)} has been approved. The task is now complete. Great work!`,
-        },
-      };
+      const { data: assignment } = await supabaseAdmin
+        .from("task_assignments")
+        .select("agent_id")
+        .eq("task_id", taskId)
+        .single();
 
-      const agentMsg = agentMessages[status];
-      if (agentMsg) {
-        await supabaseAdmin.from("notifications").insert({
-          title: agentMsg.title,
-          description: agentMsg.description,
-          type: "task_update",
-          target_role: "Agent",
-          is_read: false,
-        });
+      if (assignment?.agent_id) {
+        const agentMessages: Record<string, { title: string; message: string }> = {
+          Assigned: {
+            title: "Report Rejected",
+            message: `Your report for task #${taskId.slice(0, 8).toUpperCase()} was rejected. The task has been reassigned.`,
+          },
+          "In Progress": {
+            title: "Correction Requested",
+            message: `A correction was requested on your report for task #${taskId.slice(0, 8).toUpperCase()}: ${note || ""}`,
+          },
+          Completed: {
+            title: "Task Completed",
+            message: `Your report for task #${taskId.slice(0, 8).toUpperCase()} has been approved. The task is now complete. Great work!`,
+          },
+        };
+
+        const agentMsg = agentMessages[status];
+        if (agentMsg) {
+          await supabaseAdmin.from("client_notifications").insert({
+            user_id: assignment.agent_id,
+            task_id: taskId,
+            title: agentMsg.title,
+            message: agentMsg.message,
+            type: status === "Completed" ? "report" : "task_update",
+            is_read: false,
+          });
+        }
       }
     }
 

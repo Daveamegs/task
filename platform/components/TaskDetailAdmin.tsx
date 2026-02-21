@@ -1,37 +1,48 @@
 import React, { useEffect, useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "./StatusBadge";
+import Toast from "./Toast";
 
-// Helper component to load proof images with signed URL fallback
+// Helper component to load proof images using signed URLs (private bucket)
 const ProofImage: React.FC<{ url: string }> = ({ url }) => {
-  const [imgSrc, setImgSrc] = useState(url);
+  const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const handleError = async () => {
-    // If public URL fails, try generating a signed URL from the storage path
-    try {
+  useEffect(() => {
+    const loadSignedUrl = async () => {
+      // Extract the file path - handle both raw paths and full public URLs
+      let filePath = url;
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
-      const bucketPath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
-      if (bucketPath && bucketPath !== url) {
+      if (url.includes("/storage/v1/object/public/payment-proofs/")) {
+        filePath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
+      }
+
+      try {
         const { data } = await supabase.storage
           .from("payment-proofs")
-          .createSignedUrl(bucketPath, 3600);
+          .createSignedUrl(filePath, 3600);
         if (data?.signedUrl) {
           setImgSrc(data.signedUrl);
-          return;
+        } else {
+          setFailed(true);
         }
+      } catch {
+        setFailed(true);
       }
-    } catch {}
-    setFailed(true);
-  };
+      setLoading(false);
+    };
+    loadSignedUrl();
+  }, [url]);
 
-  if (failed) {
+  if (loading) {
+    return <div className="bg-gray-50 rounded-lg border p-6 text-center text-xs text-gray-400">Loading proof...</div>;
+  }
+
+  if (failed || !imgSrc) {
     return (
       <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
         <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#2E3192] underline mt-1 block">
-          Open in new tab
-        </a>
       </div>
     );
   }
@@ -41,7 +52,7 @@ const ProofImage: React.FC<{ url: string }> = ({ url }) => {
       src={imgSrc}
       alt="Payment proof"
       className="rounded-lg border max-h-48 object-contain"
-      onError={handleError}
+      onError={() => setFailed(true)}
     />
   );
 };
@@ -98,6 +109,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
   const [newStatus, setNewStatus] = useState(task.status);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [declining, setDeclining] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   useEffect(() => {
     // Load notes
@@ -175,7 +187,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
       .from("tasks")
       .update({ status: newStatus })
       .eq("id", task.id);
-    if (error) alert("Failed: " + error.message);
+    if (error) { setToast({ message: "Failed: " + error.message, variant: "error" }); }
     else {
       // Record status history
       await supabaseAdmin.from("task_status_history").insert({
@@ -225,7 +237,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
       .from("tasks")
       .update({ status: "Closed" })
       .eq("id", task.id);
-    if (error) alert("Failed: " + error.message);
+    if (error) { setToast({ message: "Failed: " + error.message, variant: "error" }); }
     else {
       await supabaseAdmin.from("task_status_history").insert({
         task_id: task.id,
@@ -747,6 +759,10 @@ const TaskDetailAdmin: React.FC<Props> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
       )}
     </div>
   );

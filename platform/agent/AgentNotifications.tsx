@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { supabaseAdmin } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 import Pagination from "../components/Pagination";
 
@@ -11,6 +11,7 @@ interface Notification {
   is_read: boolean;
   is_critical: boolean;
   created_at: string;
+  _source?: "notifications" | "client_notifications";
 }
 
 const PAGE_SIZE = 10;
@@ -33,14 +34,52 @@ const AgentNotifications: React.FC = () => {
 
   const loadNotifications = async () => {
     setLoading(true);
-    const { data, error } = await supabaseAdmin
+    const { data: { user } } = await supabase.auth.getUser();
+
+    // Fetch role-based broadcast notifications
+    const { data: broadcastData, error: broadcastError } = await supabaseAdmin
       .from("notifications")
       .select("*")
       .or("target_role.eq.Agent,target_role.is.null")
       .order("created_at", { ascending: false });
 
-    if (error) console.error(error);
-    setNotifications(data || []);
+    if (broadcastError) console.error(broadcastError);
+
+    // Fetch personal notifications targeted to this specific agent
+    let personalData: any[] = [];
+    if (user) {
+      const { data, error } = await supabaseAdmin
+        .from("client_notifications")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) console.error(error);
+      personalData = data || [];
+    }
+
+    // Merge both sources, mapping personal notifications to the same shape
+    const broadcast: Notification[] = (broadcastData || []).map((n: any) => ({
+      ...n,
+      _source: "notifications" as const,
+    }));
+    const personal: Notification[] = personalData.map((n: any) => ({
+      id: n.id,
+      title: n.title,
+      description: n.message,
+      type: n.type || "assignment",
+      is_read: n.is_read,
+      is_critical: false,
+      created_at: n.created_at,
+      _source: "client_notifications" as const,
+    }));
+
+    // Combine and sort by date (newest first)
+    const merged = [...broadcast, ...personal].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+
+    setNotifications(merged);
     setLoading(false);
   };
 
@@ -72,10 +111,16 @@ const AgentNotifications: React.FC = () => {
   };
 
   const markAsRead = async (ids: string[]) => {
-    await supabaseAdmin
-      .from("notifications")
-      .update({ is_read: true })
-      .in("id", ids);
+    // Split IDs by source table
+    const broadcastIds = notifications.filter((n) => ids.includes(n.id) && n._source === "notifications").map((n) => n.id);
+    const personalIds = notifications.filter((n) => ids.includes(n.id) && n._source === "client_notifications").map((n) => n.id);
+
+    if (broadcastIds.length > 0) {
+      await supabaseAdmin.from("notifications").update({ is_read: true }).in("id", broadcastIds);
+    }
+    if (personalIds.length > 0) {
+      await supabaseAdmin.from("client_notifications").update({ is_read: true }).in("id", personalIds);
+    }
 
     setNotifications((prev) =>
       prev.map((n) => ids.includes(n.id) ? { ...n, is_read: true } : n)
@@ -90,7 +135,16 @@ const AgentNotifications: React.FC = () => {
 
   const deleteSelected = async () => {
     const ids = Array.from(selectedIds);
-    await supabaseAdmin.from("notifications").delete().in("id", ids);
+    const broadcastIds = notifications.filter((n) => ids.includes(n.id) && n._source === "notifications").map((n) => n.id);
+    const personalIds = notifications.filter((n) => ids.includes(n.id) && n._source === "client_notifications").map((n) => n.id);
+
+    if (broadcastIds.length > 0) {
+      await supabaseAdmin.from("notifications").delete().in("id", broadcastIds);
+    }
+    if (personalIds.length > 0) {
+      await supabaseAdmin.from("client_notifications").delete().in("id", personalIds);
+    }
+
     setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
     setSelectedIds(new Set());
   };

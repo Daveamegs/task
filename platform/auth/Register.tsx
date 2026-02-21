@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
+import Toast from "../components/Toast";
 
 const Register: React.FC = () => {
   const [firstName, setFirstName] = useState("");
@@ -11,6 +12,7 @@ const Register: React.FC = () => {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const navigate = useNavigate();
 
@@ -63,8 +65,8 @@ const Register: React.FC = () => {
       return;
     }
 
-    alert("Account created successfully. You can now login.");
-    navigate("/login");
+    setToast({ message: "Account created successfully! Redirecting to login...", variant: "success" });
+    setTimeout(() => navigate("/login"), 2000);
   };
 
   return (
@@ -209,6 +211,9 @@ const Register: React.FC = () => {
           </Link>
         </div>
       </div>
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { supabase } from "./lib/supabase";
 
 import MarketingLayout from "./marketing/MarketingLayout";
 import Home from "./marketing/pages/Home";
@@ -52,14 +53,67 @@ import { UserRole } from "./types";
 
 const App: React.FC = () => {
   const [user, setUser] = useState<{ id: string; role: UserRole } | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
 
-  // Restore login from localStorage
+  const IDLE_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleLogoutSilent = useCallback(() => {
+    setUser(null);
+    localStorage.removeItem("oneus_auth");
+    supabase.auth.signOut().catch(() => {});
+  }, []);
+
+  // Reset idle timer on user activity
+  const resetIdleTimer = useCallback(() => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = setTimeout(() => {
+      handleLogoutSilent();
+    }, IDLE_TIMEOUT);
+  }, [handleLogoutSilent]);
+
+  // Restore login from localStorage and validate Supabase session
   useEffect(() => {
     const savedUser = localStorage.getItem("oneus_auth");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    if (!savedUser) {
+      setSessionChecked(true);
+      return;
     }
+    // Validate Supabase session before restoring user state
+    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
+      if (authUser) {
+        setUser(JSON.parse(savedUser));
+      } else {
+        // Session expired — clear stale localStorage and redirect to login
+        localStorage.removeItem("oneus_auth");
+      }
+      setSessionChecked(true);
+    });
   }, []);
+
+  // Listen for Supabase auth state changes (session expiry, token refresh failures)
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
+        if (event === "SIGNED_OUT") {
+          handleLogoutSilent();
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [handleLogoutSilent]);
+
+  // Idle timeout - track user activity
+  useEffect(() => {
+    if (!user) return;
+    const events = ["mousedown", "keydown", "scroll", "touchstart"];
+    events.forEach((e) => window.addEventListener(e, resetIdleTimer));
+    resetIdleTimer(); // start the timer
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, resetIdleTimer));
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    };
+  }, [user, resetIdleTimer]);
 
   const handleLogin = (role: UserRole, userId?: string) => {
     const newUser = { id: userId || "unknown", role };
@@ -70,7 +124,20 @@ const App: React.FC = () => {
   const handleLogout = () => {
     setUser(null);
     localStorage.removeItem("oneus_auth");
+    supabase.auth.signOut().catch(() => {});
   };
+
+  // Show loading screen while validating session
+  if (!sessionChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-[#2E3192] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-gray-500 font-medium">Verifying session...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <BrowserRouter>

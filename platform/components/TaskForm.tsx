@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
+import Toast from "./Toast";
 
 const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [serviceType, setServiceType] = useState("Property Visit");
@@ -7,10 +8,11 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [state, setState] = useState("Lagos");
   const [instructions, setInstructions] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const handleSubmit = async () => {
     if (!serviceType) {
-      alert("Please select a service type");
+      setToast({ message: "Please select a service type", variant: "warning" });
       return;
     }
 
@@ -18,7 +20,7 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       serviceType === "Others" ? customService : serviceType;
 
     if (serviceType === "Others" && !customService.trim()) {
-      alert("Please describe the service");
+      setToast({ message: "Please describe the service", variant: "warning" });
       return;
     }
 
@@ -31,26 +33,36 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     } = await supabase.auth.getUser();
 
     if (userError || !user) {
-      alert("You are not logged in");
+      setToast({ message: "You are not logged in", variant: "error" });
       setIsLoading(false);
       return;
     }
 
     // 2. Insert task
-    const { error } = await supabase.from("tasks").insert({
+    const { data: taskData, error } = await supabase.from("tasks").insert({
       client_id: user.id,
       service_type: finalServiceType,
       location: state,
       instructions: instructions,
       status: "Submitted",
-    });
+    }).select("id").single();
 
     if (error) {
       console.error(error);
-      alert("Failed to submit task: " + error.message);
+      setToast({ message: "Failed to submit task: " + error.message, variant: "error" });
       setIsLoading(false);
       return;
     }
+
+    // Create approval item for Manager review
+    await supabaseAdmin.from("approvals").insert({
+      title: "New Task Request",
+      type: "Quote",
+      priority: "Normal",
+      description: `${finalServiceType} in ${state}${instructions ? " — " + instructions.slice(0, 120) : ""}`,
+      task_id: taskData?.id,
+      created_by: user.id,
+    });
 
     // Notify admin and manager about new task submission
     await supabaseAdmin.from("notifications").insert([
@@ -73,14 +85,15 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     // Send confirmation notification to the client
     await supabaseAdmin.from("client_notifications").insert({
       user_id: user.id,
+      task_id: taskData?.id,
       title: "Task Submitted Successfully",
       message: `Your ${finalServiceType} request in ${state} has been submitted. An admin will review it and generate an invoice shortly.`,
       type: "task_update",
       is_read: false,
     });
 
-    alert("Task submitted successfully");
-    onClose();
+    setToast({ message: "Task submitted successfully!", variant: "success" });
+    setTimeout(() => onClose(), 1500);
   };
 
   return (
@@ -190,6 +203,13 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </button>
         </div>
       </div>
+      {toast && (
+        <Toast
+          message={toast.message}
+          variant={toast.variant}
+          onDismiss={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

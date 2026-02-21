@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
+import Toast from "./Toast";
 
 interface AgentRow {
   id: string;
@@ -22,6 +23,7 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [assigning, setAssigning] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   useEffect(() => {
     const loadAgents = async () => {
@@ -87,7 +89,7 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
       .eq("id", taskId);
 
     if (error) {
-      alert("Failed to assign agent: " + error.message);
+      setToast({ message: "Failed to assign agent: " + error.message, variant: "error" });
       setAssigning(null);
       return;
     }
@@ -123,7 +125,7 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
       .single();
 
     if (task) {
-      await supabaseAdmin.from("client_notifications").insert({
+      const { error: clientNotifErr } = await supabaseAdmin.from("client_notifications").insert({
         user_id: task.client_id,
         task_id: taskId,
         title: "Agent Assigned",
@@ -131,16 +133,29 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
         type: "task_update",
         is_read: false,
       });
+      if (clientNotifErr) console.error("Client notification insert failed:", clientNotifErr);
     }
 
-    // Notify the assigned agent
-    await supabaseAdmin.from("notifications").insert({
+    // Notify the specific assigned agent
+    const { error: agentNotifErr } = await supabaseAdmin.from("client_notifications").insert({
+      user_id: agentId,
+      task_id: taskId,
       title: "New Task Assigned",
-      description: `You have been assigned to task #${taskId.slice(0, 8)}. Please review the details and begin work.`,
-      type: "task_update",
-      target_role: "Agent",
+      message: `You have been assigned to task #${taskId.slice(0, 8).toUpperCase()}. Please review the details and begin work.`,
+      type: "assignment",
       is_read: false,
     });
+    if (agentNotifErr) {
+      console.error("Agent notification insert failed:", agentNotifErr);
+      // Fallback: insert into broadcast notifications table
+      await supabaseAdmin.from("notifications").insert({
+        title: "New Task Assigned",
+        description: `You have been assigned to task #${taskId.slice(0, 8).toUpperCase()}. Please review the details and begin work.`,
+        type: "assignment",
+        target_role: "Agent",
+        is_read: false,
+      });
+    }
 
     // Notify Manager about the assignment
     await supabaseAdmin.from("notifications").insert({
@@ -253,6 +268,9 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
             </div>
           ))}
         </div>
+        {toast && (
+          <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+        )}
       </div>
     </div>
   );

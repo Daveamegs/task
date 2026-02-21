@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import Toast from "../components/Toast";
 
 const SETTINGS_KEYS = [
   "platform_name",
@@ -32,6 +33,7 @@ const Settings: React.FC = () => {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   // Load settings from DB on mount
   useEffect(() => {
@@ -83,7 +85,7 @@ const Settings: React.FC = () => {
       .upsert(rows, { onConflict: "key" });
 
     if (error) {
-      alert("Failed to save settings: " + error.message);
+      setToast({ message: "Failed to save settings: " + error.message, variant: "error" });
     } else {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -407,6 +409,10 @@ const Settings: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
       )}
     </div>
   );

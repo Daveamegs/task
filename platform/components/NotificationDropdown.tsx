@@ -27,57 +27,118 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // Use client_notifications for clients, notifications for other roles
-    const table =
-      userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
+    let allItems: NotifItem[] = [];
 
-    let query;
     if (userRole === UserRole.CLIENT) {
-      query = supabaseAdmin
-        .from(table)
+      // Clients: personal notifications from client_notifications
+      const { data } = await supabaseAdmin
+        .from("client_notifications")
         .select("id, title, message, type, is_read, created_at")
         .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(10);
-    } else {
-      const roleFilter =
-        userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN
-          ? "target_role.eq.Admin,target_role.is.null"
-          : `target_role.eq.${userRole},target_role.is.null`;
-      query = supabaseAdmin
-        .from(table)
-        .select("id, title, description, type, is_read, created_at")
-        .or(roleFilter)
-        .order("created_at", { ascending: false })
-        .limit(10);
-    }
+        .order("created_at", { ascending: false });
 
-    const { data } = await query;
-    if (data) {
-      const mapped = data.map((n: any) => ({
+      allItems = (data || []).map((n: any) => ({
         id: n.id,
         title: n.title,
-        description: n.description || n.message || "",
+        description: n.message || "",
         type: n.type,
         is_read: n.is_read,
         created_at: n.created_at,
       }));
-      setNotifications(mapped);
-      setUnreadCount(mapped.filter((n) => !n.is_read).length);
+    } else if (userRole === UserRole.AGENT) {
+      // Agents: broadcast from notifications + personal from client_notifications
+      const roleFilter = "target_role.eq.Agent,target_role.is.null";
+      const { data: broadcastData } = await supabaseAdmin
+        .from("notifications")
+        .select("id, title, description, type, is_read, created_at")
+        .or(roleFilter)
+        .order("created_at", { ascending: false });
+
+      const { data: personalData } = await supabaseAdmin
+        .from("client_notifications")
+        .select("id, title, message, type, is_read, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      const broadcast: NotifItem[] = (broadcastData || []).map((n: any) => ({
+        id: n.id,
+        title: n.title,
+        description: n.description || "",
+        type: n.type,
+        is_read: n.is_read,
+        created_at: n.created_at,
+      }));
+
+      const personal: NotifItem[] = (personalData || []).map((n: any) => ({
+        id: n.id,
+        title: n.title,
+        description: n.message || "",
+        type: n.type || "assignment",
+        is_read: n.is_read,
+        created_at: n.created_at,
+      }));
+
+      allItems = [...broadcast, ...personal].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    } else {
+      // Admin, Manager: broadcast from notifications
+      const roleFilter =
+        userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN
+          ? "target_role.eq.Admin,target_role.is.null"
+          : `target_role.eq.${userRole},target_role.is.null`;
+
+      const { data } = await supabaseAdmin
+        .from("notifications")
+        .select("id, title, description, type, is_read, created_at")
+        .or(roleFilter)
+        .order("created_at", { ascending: false });
+
+      allItems = (data || []).map((n: any) => ({
+        id: n.id,
+        title: n.title,
+        description: n.description || "",
+        type: n.type,
+        is_read: n.is_read,
+        created_at: n.created_at,
+      }));
     }
+
+    // Set the TRUE unread count from ALL items, not just displayed ones
+    setUnreadCount(allItems.filter((n) => !n.is_read).length);
+    // Only display the 10 most recent in the dropdown
+    setNotifications(allItems.slice(0, 10));
   };
 
   useEffect(() => {
     fetchNotifications();
 
     // Subscribe to realtime changes for live notification updates
-    const table = userRole === UserRole.CLIENT ? "client_notifications" : "notifications";
-    const channel = supabase
-      .channel(`notif-dropdown-${userRole}`)
-      .on("postgres_changes", { event: "*", schema: "public", table }, () => fetchNotifications())
-      .subscribe();
+    const channels: any[] = [];
 
-    return () => { supabase.removeChannel(channel); };
+    if (userRole === UserRole.CLIENT || userRole === UserRole.AGENT) {
+      const ch = supabase
+        .channel(`notif-dropdown-personal-${userRole}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "client_notifications" }, () => fetchNotifications())
+        .subscribe();
+      channels.push(ch);
+    }
+
+    if (userRole !== UserRole.CLIENT) {
+      const ch = supabase
+        .channel(`notif-dropdown-broadcast-${userRole}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => fetchNotifications())
+        .subscribe();
+      channels.push(ch);
+    }
+
+    // Poll every 30s as fallback in case realtime doesn't fire
+    const poll = setInterval(fetchNotifications, 30000);
+
+    return () => {
+      channels.forEach((ch) => supabase.removeChannel(ch));
+      clearInterval(poll);
+    };
   }, [userRole]);
 
   // Close on outside click
@@ -124,7 +185,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
         onClick={() => setOpen(!open)}
         className="p-2 bg-gray-100 rounded-full cursor-pointer hover:bg-gray-200 transition-colors relative"
       >
-        <span className="text-base">🔔</span>
+        <span className="text-base">&#128276;</span>
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
             {unreadCount > 9 ? "9+" : unreadCount}

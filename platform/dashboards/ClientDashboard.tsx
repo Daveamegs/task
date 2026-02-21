@@ -103,11 +103,6 @@ const ClientDashboard: React.FC = () => {
   // Task history for timelines
   const [taskHistory, setTaskHistory] = useState<Record<string, StatusHistoryEntry[]>>({});
 
-  // Filter state
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
-  const [dateFilter, setDateFilter] = useState("");
 
   const loadTasks = async () => {
     setLoading(true);
@@ -182,25 +177,6 @@ const ClientDashboard: React.FC = () => {
     completed: tasks.filter((t) => t.status === TaskStatus.COMPLETED || t.status === TaskStatus.CLOSED).length,
   }), [tasks]);
 
-  // Unique locations for filter dropdown
-  const locations = useMemo(() => {
-    const locs = [...new Set(tasks.map((t) => t.location))];
-    return locs.sort();
-  }, [tasks]);
-
-  // Filtered tasks
-  const filteredTasks = useMemo(() => {
-    return tasks.filter((task) => {
-      const matchSearch = searchTerm === "" ||
-        task.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        task.service_type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (task.instructions || "").toLowerCase().includes(searchTerm.toLowerCase());
-      const matchStatus = statusFilter === "" || task.status === statusFilter;
-      const matchLocation = locationFilter === "" || task.location.includes(locationFilter);
-      const matchDate = dateFilter === "" || task.created_at.startsWith(dateFilter);
-      return matchSearch && matchStatus && matchLocation && matchDate;
-    });
-  }, [tasks, searchTerm, statusFilter, locationFilter, dateFilter]);
 
   // Doughnut chart data
   const doughnutData = useMemo(() => {
@@ -437,50 +413,14 @@ const ClientDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Operations Section with Filters & Card Grid */}
+      {/* Recent Operations — shows 4 most recent tasks */}
       <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-        {/* Header + Filters */}
         <div className="p-6 border-b border-gray-50">
-          <div className="flex justify-between items-center mb-4">
+          <div className="flex justify-between items-center">
             <h3 className="font-bold brand-blue">Recent Operations</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">{"\uD83D\uDD0D"}</span>
-              <input
-                type="text"
-                placeholder="Search tasks..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192] transition-all"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192]"
-            >
-              <option value="">All Statuses</option>
-              {Object.values(TaskStatus).map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-            <select
-              value={locationFilter}
-              onChange={(e) => setLocationFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192]"
-            >
-              <option value="">All Locations</option>
-              {locations.map((loc) => (
-                <option key={loc} value={loc}>{loc}</option>
-              ))}
-            </select>
-            <input
-              type="date"
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192] text-gray-500"
-            />
+            <Link to="/app/tasks" className="text-xs font-bold text-[#2E3192] hover:underline">
+              View All
+            </Link>
           </div>
         </div>
 
@@ -492,16 +432,16 @@ const ClientDashboard: React.FC = () => {
             </div>
           )}
 
-          {!loading && filteredTasks.length === 0 && (
+          {!loading && tasks.length === 0 && (
             <div className="col-span-2 py-12 text-center text-gray-400">
               <p className="text-3xl mb-3">{"\uD83D\uDD0D"}</p>
-              <p className="font-bold">No matching operations found</p>
-              <p className="text-xs mt-1">Try adjusting your filters</p>
+              <p className="font-bold">No operations yet</p>
+              <p className="text-xs mt-1">Submit a new request to get started</p>
             </div>
           )}
 
           {!loading &&
-            filteredTasks.map((task) => {
+            tasks.slice(0, 4).map((task) => {
               const pct = progress(task.status);
               const s = style(task.status);
               return (
@@ -587,11 +527,13 @@ const ClientDashboard: React.FC = () => {
         </div>
 
         {/* Footer link */}
-        <div className="p-6 text-center border-t border-gray-50">
-          <Link to="/app/tasks" className="text-sm font-bold text-[#2E3192] hover:underline">
-            View All Operations
-          </Link>
-        </div>
+        {tasks.length > 4 && (
+          <div className="p-6 text-center border-t border-gray-50">
+            <Link to="/app/tasks" className="text-sm font-bold text-[#2E3192] hover:underline">
+              View All Operations ({tasks.length} total)
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

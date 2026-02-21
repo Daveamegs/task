@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
+import Toast from "../components/Toast";
 
 interface TaskDetail {
   id: string;
@@ -44,6 +45,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
   const [statusUpdating, setStatusUpdating] = useState(false);
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const loadTask = async () => {
     setLoading(true);
@@ -146,11 +148,11 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
 
   const handleSubmitReport = async () => {
     if (!allChecked) {
-      alert("Please complete all checklist items before submitting.");
+      setToast({ message: "Please complete all checklist items before submitting.", variant: "warning" });
       return;
     }
     if (uploadFiles.length === 0) {
-      alert("Please upload at least one file as evidence.");
+      setToast({ message: "Please upload at least one file as evidence.", variant: "warning" });
       return;
     }
 
@@ -163,8 +165,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
       const path = `reports/${taskId}/${Date.now()}_${file.name}`;
       const { error } = await supabase.storage.from("payment-proofs").upload(path, file);
       if (!error) {
-        const { data: urlData } = supabase.storage.from("payment-proofs").getPublicUrl(path);
-        fileUrls.push(urlData.publicUrl);
+        fileUrls.push(path);
       }
     }
 
@@ -201,6 +202,16 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
       },
     ]);
 
+    // Create approval item for Manager/Admin review
+    await supabaseAdmin.from("approvals").insert({
+      title: "Report Review",
+      type: "Onboarding",
+      priority: "Normal",
+      description: `Agent submitted report for task #${taskId.slice(0, 8)} with ${uploadFiles.length} file(s) — awaiting review`,
+      task_id: taskId,
+      created_by: user.id,
+    });
+
     // Notify client that report is pending review
     if (task?.client_id) {
       await supabaseAdmin.from("client_notifications").insert({
@@ -230,7 +241,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
     });
 
     if (error) {
-      alert("Could not add note: " + error.message);
+      setToast({ message: "Could not add note: " + error.message, variant: "error" });
       setAddingNote(false);
       return;
     }
@@ -508,7 +519,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
               </div>
             </div>
             <button
-              onClick={() => alert("Messaging feature coming soon")}
+              onClick={() => setToast({ message: "Messaging feature coming soon", variant: "info" })}
               className="mt-4 w-full py-2 bg-gray-50 border border-gray-200 text-gray-600 rounded-xl text-xs font-bold hover:bg-[#2E3192] hover:text-white hover:border-[#2E3192] transition-colors flex items-center justify-center gap-2"
             >
               &#128172; Message Client
@@ -576,6 +587,9 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
           </div>
         </div>
       </div>
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+      )}
     </div>
   );
 };

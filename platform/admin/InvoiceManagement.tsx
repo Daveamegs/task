@@ -3,6 +3,7 @@ import { supabase } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import AdminStatsCard from "../components/AdminStatsCard";
+import Toast from "../components/Toast";
 
 interface InvoiceRow {
   id: string;
@@ -41,6 +42,7 @@ const InvoiceManagement: React.FC = () => {
 
   // View modal
   const [viewInvoice, setViewInvoice] = useState<InvoiceRow | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
   const loadInvoices = async () => {
     setLoading(true);
@@ -140,7 +142,7 @@ const InvoiceManagement: React.FC = () => {
     });
 
     if (error) {
-      alert("Failed to create invoice: " + error.message);
+      setToast({ message: "Failed to create invoice: " + error.message, variant: "error" });
     } else {
       // Notify client about the new invoice
       if (!asDraft) {
@@ -185,11 +187,10 @@ const InvoiceManagement: React.FC = () => {
   };
 
   const resendInvoice = async (inv: InvoiceRow) => {
-    alert(
-      `Invoice ${inv.id.slice(0, 8).toUpperCase()} resent to ${
-        inv.client?.email || "client"
-      }`
-    );
+    setToast({
+      message: `Invoice ${inv.id.slice(0, 8).toUpperCase()} resent to ${inv.client?.email || "client"}`,
+      variant: "success",
+    });
   };
 
   return (
@@ -623,6 +624,10 @@ const InvoiceManagement: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
       )}
     </div>
   );

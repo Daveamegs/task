@@ -36,7 +36,7 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
     if (user.role === UserRole.CLIENT) {
       return [
         ...baseItems,
-        { name: "My Tasks", path: "/app/tasks", icon: "📝" },
+        { name: "My Requests", path: "/app/tasks", icon: "📝" },
         { name: "Invoices", path: "/app/invoices", icon: "📄" },
         { name: "Reports", path: "/app/reports", icon: "📊" },
         { name: "Notifications", path: "/app/notifications", icon: "🔔" },

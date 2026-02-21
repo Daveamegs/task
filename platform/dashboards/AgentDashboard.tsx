@@ -65,7 +65,9 @@ const AgentDashboard: React.FC = () => {
 
     if (error) console.error(error);
     else {
-      setTasks(data || []);
+      // Filter out any rows where the task join returned null
+      const validData = (data || []).filter((row: any) => row.tasks !== null);
+      setTasks(validData);
 
       // Fetch task history for timelines
       const taskIds = (data || []).map((t: any) => t.task_id);
@@ -87,15 +89,36 @@ const AgentDashboard: React.FC = () => {
       }
     }
 
-    // Fetch recent alerts
-    const { data: alertData } = await supabase
+    // Fetch recent alerts from both broadcast and personal notifications
+    const { data: broadcastAlerts } = await supabase
       .from("notifications")
       .select("id, title, description, type, is_critical, created_at")
       .or("target_role.is.null,target_role.eq.Agent")
       .order("created_at", { ascending: false })
       .limit(5);
 
-    if (alertData) setAlerts(alertData);
+    const { data: personalAlerts } = await supabase
+      .from("client_notifications")
+      .select("id, title, message, type, is_read, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    // Merge personal notifications into the same shape
+    const personalMapped = (personalAlerts || []).map((n: any) => ({
+      id: n.id,
+      title: n.title,
+      description: n.message,
+      type: n.type || "assignment",
+      is_critical: false,
+      created_at: n.created_at,
+    }));
+
+    const merged = [...(broadcastAlerts || []), ...personalMapped]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 5);
+
+    setAlerts(merged);
 
     setLoading(false);
   };
@@ -132,9 +155,23 @@ const AgentDashboard: React.FC = () => {
     return true;
   });
 
-  // Weekly activity data
+  // Weekly activity data based on real task assignments
   const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const weekData = weekDays.map(() => Math.floor(Math.random() * 5) + 1);
+  const weekData = (() => {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    const now = new Date();
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay() + 1); // Monday
+    startOfWeek.setHours(0, 0, 0, 0);
+    tasks.forEach((t) => {
+      const d = new Date(t.assigned_at);
+      if (d >= startOfWeek) {
+        const dayIndex = (d.getDay() + 6) % 7; // Mon=0, Sun=6
+        counts[dayIndex]++;
+      }
+    });
+    return counts;
+  })();
 
   const barData = {
     labels: weekDays,

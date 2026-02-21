@@ -37,7 +37,7 @@ const AdminNotifications: React.FC = () => {
     const { data, error } = await supabaseAdmin
       .from("notifications")
       .select("*")
-      .eq("target_role", "Admin")
+      .or("target_role.eq.Admin,target_role.is.null")
       .order("created_at", { ascending: false });
 
     if (error) console.error(error);

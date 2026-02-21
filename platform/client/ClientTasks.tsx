@@ -118,8 +118,8 @@ const ClientTasks: React.FC = () => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-[#2E3192]">My Tasks</h1>
-          <p className="text-sm text-gray-500">{tasks.length} total tasks</p>
+          <h1 className="text-2xl font-bold text-[#2E3192]">My Requests</h1>
+          <p className="text-sm text-gray-500">{tasks.length} total requests</p>
         </div>
         <button
           onClick={() => setIsTaskFormOpen(true)}

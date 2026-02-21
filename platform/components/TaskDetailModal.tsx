@@ -3,6 +3,7 @@ import { TaskStatus } from "../../types";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import PaymentFlowModal from "./PaymentFlowModal";
 import DeclineReasonModal from "./DeclineReasonModal";
+import Toast from "./Toast";
 
 interface Task {
   id: string;
@@ -25,6 +26,14 @@ interface Report {
   content: string;
   file_urls: string[] | null;
   created_at: string;
+}
+
+interface TaskNote {
+  id: string;
+  content: string;
+  created_at: string;
+  profiles: { full_name: string } | null;
+  user_id: string;
 }
 
 interface Props {
@@ -75,6 +84,11 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
   const [showPaymentFlow, setShowPaymentFlow] = useState(false);
   const [showDecline, setShowDecline] = useState(false);
   const [adminNote, setAdminNote] = useState("");
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
+  const [notes, setNotes] = useState<TaskNote[]>([]);
+  const [newNote, setNewNote] = useState("");
+  const [sendingNote, setSendingNote] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const pct = statusProgress[task.status] || 0;
   const currentIdx = statusIndex[task.status] ?? -1;
@@ -110,6 +124,18 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
         if (data) setReport(data);
       }
 
+      // Fetch task notes (from managers, agents, and client replies)
+      const { data: notesData } = await supabaseAdmin
+        .from("task_notes")
+        .select("id, content, created_at, user_id, profiles:user_id(full_name)")
+        .eq("task_id", task.id)
+        .order("created_at", { ascending: true });
+      if (notesData) setNotes(notesData as any);
+
+      // Get current user ID
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (authUser) setCurrentUserId(authUser.id);
+
       setLoading(false);
     };
 
@@ -128,28 +154,25 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
       .upload(filePath, uploadFile);
 
     if (storageError) {
-      alert("Upload failed: " + storageError.message);
+      setToast({ message: "Upload failed: " + storageError.message, variant: "error" });
       setUploading(false);
       return;
     }
 
-    const { data: urlData } = supabase.storage
-      .from("payment-proofs")
-      .getPublicUrl(filePath);
-
     const { data: { user } } = await supabase.auth.getUser();
 
+    // Store file path (not public URL) since bucket is private
     const { error: insertError } = await supabase.from("payments").insert({
       invoice_id: invoice?.id,
       client_id: user?.id,
       amount: invoice?.amount,
       method: "bank_transfer",
-      proof_url: urlData.publicUrl,
+      proof_url: filePath,
       status: "pending",
     });
 
     if (insertError) {
-      alert("Failed to record payment: " + insertError.message);
+      setToast({ message: "Failed to record payment: " + insertError.message, variant: "error" });
       setUploading(false);
       return;
     }
@@ -460,6 +483,132 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
     </div>
   );
 
+  const handleSendNote = async () => {
+    if (!newNote.trim() || !currentUserId) return;
+    setSendingNote(true);
+
+    const { error } = await supabase.from("task_notes").insert({
+      task_id: task.id,
+      user_id: currentUserId,
+      content: newNote.trim(),
+    });
+
+    if (error) {
+      setToast({ message: "Failed to send message: " + error.message, variant: "error" });
+      setSendingNote(false);
+      return;
+    }
+
+    // Notify admin/manager about client reply
+    await supabaseAdmin.from("notifications").insert([
+      {
+        title: "Client Reply on Task",
+        description: `Client replied on task #${task.id.slice(0, 8)}: "${newNote.trim().slice(0, 80)}"`,
+        type: "task_update",
+        target_role: "Admin",
+        is_read: false,
+      },
+      {
+        title: "Client Reply on Task",
+        description: `Client replied on task #${task.id.slice(0, 8)}: "${newNote.trim().slice(0, 80)}"`,
+        type: "task_update",
+        target_role: "Manager",
+        is_read: false,
+      },
+    ]);
+
+    // Reload notes
+    const { data: notesData } = await supabaseAdmin
+      .from("task_notes")
+      .select("id, content, created_at, user_id, profiles:user_id(full_name)")
+      .eq("task_id", task.id)
+      .order("created_at", { ascending: true });
+    if (notesData) setNotes(notesData as any);
+
+    setNewNote("");
+    setSendingNote(false);
+    setToast({ message: "Message sent successfully", variant: "success" });
+  };
+
+  const renderNotesSection = () => {
+    if (notes.length === 0 && task.status === TaskStatus.DRAFT) return null;
+
+    return (
+      <div className="py-4 space-y-4">
+        <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+          Notes & Communication
+        </h4>
+
+        {notes.length === 0 ? (
+          <div className="bg-gray-50 rounded-xl p-4 text-center">
+            <p className="text-xs text-gray-400">No messages yet. Notes from Admin or Agent will appear here.</p>
+          </div>
+        ) : (
+          <div className="space-y-3 max-h-64 overflow-y-auto">
+            {notes.map((note) => {
+              const isOwnMessage = note.user_id === currentUserId;
+              const authorName = (note.profiles as any)?.full_name || "Team Member";
+
+              return (
+                <div
+                  key={note.id}
+                  className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}
+                >
+                  <div className={`max-w-[80%] rounded-2xl p-4 ${
+                    isOwnMessage
+                      ? "bg-[#2E3192] text-white rounded-br-md"
+                      : "bg-gray-50 border border-gray-100 rounded-bl-md"
+                  }`}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className={`text-[10px] font-bold ${
+                        isOwnMessage ? "text-white/70" : "text-[#2E3192]"
+                      }`}>
+                        {isOwnMessage ? "You" : authorName}
+                      </span>
+                      <span className={`text-[10px] ${
+                        isOwnMessage ? "text-white/50" : "text-gray-400"
+                      }`}>
+                        {new Date(note.created_at).toLocaleString("en-US", {
+                          month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+                        })}
+                      </span>
+                    </div>
+                    <p className={`text-sm leading-relaxed whitespace-pre-wrap ${
+                      isOwnMessage ? "text-white" : "text-gray-700"
+                    }`}>
+                      {note.content}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Reply box - shown for non-draft, non-closed tasks */}
+        {task.status !== TaskStatus.DRAFT && task.status !== TaskStatus.CLOSED && (
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendNote(); } }}
+              placeholder="Type a reply..."
+              className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#2E3192] transition-colors"
+            />
+            <button
+              onClick={handleSendNote}
+              disabled={sendingNote || !newNote.trim()}
+              className="px-4 py-2.5 bg-[#2E3192] text-white rounded-xl text-sm font-bold hover:bg-[#1e2060] disabled:opacity-40 transition-all"
+            >
+              {sendingNote ? "..." : "Send"}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderStatusSection = () => {
     switch (task.status) {
       case TaskStatus.DRAFT:
@@ -544,7 +693,10 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
           {loading ? (
             <div className="text-center py-8 text-sm text-gray-400">Loading details...</div>
           ) : (
-            renderStatusSection()
+            <>
+              {renderStatusSection()}
+              {renderNotesSection()}
+            </>
           )}
         </div>
 
@@ -574,6 +726,10 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
           task={task}
           onClose={() => setShowDecline(false)}
         />
+      )}
+
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
       )}
     </div>
   );
