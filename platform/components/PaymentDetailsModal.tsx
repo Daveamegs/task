@@ -1,6 +1,61 @@
 import React, { useEffect, useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 
+const ProofImage: React.FC<{ url: string }> = ({ url }) => {
+  const [imgSrc, setImgSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const isDummyRef = url.startsWith("proof-uploaded-");
+
+  useEffect(() => {
+    if (isDummyRef) { setLoading(false); return; }
+
+    if (url.startsWith("http")) {
+      setImgSrc(url);
+      setLoading(false);
+      return;
+    }
+
+    const loadUrl = async () => {
+      const filePath = url;
+      try {
+        const { data: pubData } = supabase.storage
+          .from("payment-proofs")
+          .getPublicUrl(filePath);
+        if (pubData?.publicUrl) {
+          setImgSrc(pubData.publicUrl);
+          setLoading(false);
+          return;
+        }
+        const { data } = await supabase.storage
+          .from("payment-proofs")
+          .createSignedUrl(filePath, 3600);
+        if (data?.signedUrl) setImgSrc(data.signedUrl);
+        else setFailed(true);
+      } catch {
+        setFailed(true);
+      }
+      setLoading(false);
+    };
+    loadUrl();
+  }, [url]);
+
+  if (loading) return <div className="bg-gray-50 rounded-lg border p-6 text-center text-xs text-gray-400">Loading proof...</div>;
+  if (isDummyRef) return (
+    <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+      <p className="text-xs text-green-700 font-bold">&#10003; Payment proof submitted</p>
+      <p className="text-[10px] text-gray-400 mt-1">Ref: {url}</p>
+    </div>
+  );
+  if (failed || !imgSrc) return (
+    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
+      <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
+      <p className="text-[10px] text-gray-400 mt-1">Path: {url}</p>
+    </div>
+  );
+  return <img src={imgSrc} alt="Payment proof" className="rounded-lg border max-h-48 w-full object-contain cursor-pointer" onClick={() => window.open(imgSrc, "_blank")} onError={() => setFailed(true)} />;
+};
+
 interface Props {
   invoiceId: string;
   onClose: () => void;
@@ -130,20 +185,7 @@ const PaymentDetailsModal: React.FC<Props> = ({ invoiceId, onClose }) => {
               {payment.proof_url && (
                 <div>
                   <p className="text-xs font-bold text-gray-400 uppercase mb-2">Payment Proof</p>
-                  <a
-                    href={payment.proof_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl hover:border-[#2E3192] hover:shadow-sm transition-all group"
-                  >
-                    <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
-                      <span className="text-sm">&#128206;</span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-gray-700 group-hover:text-[#2E3192]">View uploaded proof</p>
-                      <p className="text-[10px] text-gray-400">Click to open</p>
-                    </div>
-                  </a>
+                  <ProofImage url={payment.proof_url} />
                 </div>
               )}
             </>

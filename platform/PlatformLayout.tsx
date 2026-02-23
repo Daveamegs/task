@@ -148,10 +148,6 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
           </h2>
           <div className="flex items-center space-x-4">
             <NotificationDropdown userRole={user.role} />
-            <div className="flex items-center gap-1.5 text-xs font-medium text-gray-400">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              System Live
-            </div>
           </div>
         </header>
 

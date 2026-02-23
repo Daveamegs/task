@@ -3,6 +3,19 @@ import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 
+/** Resolve a storage path to a downloadable public URL */
+const resolveFileUrl = (path: string): string => {
+  if (path.startsWith("http")) return path;
+  const { data } = supabase.storage.from("payment-proofs").getPublicUrl(path);
+  return data?.publicUrl || path;
+};
+
+const extractFilename = (path: string): string => {
+  const parts = path.split("/");
+  const raw = parts[parts.length - 1] || "file";
+  return raw.replace(/^\d+_/, "");
+};
+
 interface ReportRow {
   id: string;
   task_id: string;
@@ -208,21 +221,48 @@ const ManagerReports: React.FC = () => {
                   <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
                     Attachments ({viewReport.file_urls.length})
                   </h4>
+                  {/* Image previews */}
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    {viewReport.file_urls
+                      .filter((f) => f.match(/\.(png|jpg|jpeg|gif|webp)/i))
+                      .map((f, i) => (
+                        <img
+                          key={i}
+                          src={resolveFileUrl(f)}
+                          alt={`Attachment ${i + 1}`}
+                          className="rounded-xl border max-h-48 w-full object-contain cursor-pointer hover:opacity-80"
+                          onClick={() => window.open(resolveFileUrl(f), "_blank")}
+                        />
+                      ))}
+                  </div>
+                  {/* File list with download */}
                   <div className="space-y-2">
-                    {viewReport.file_urls.map((url, i) => (
-                      <a
-                        key={i}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                      >
-                        <span className="text-lg">&#128196;</span>
-                        <span className="text-sm font-bold text-blue-600 underline">
-                          Attachment {i + 1}
-                        </span>
-                      </a>
-                    ))}
+                    {viewReport.file_urls.map((f, i) => {
+                      const url = resolveFileUrl(f);
+                      const name = extractFilename(f);
+                      return (
+                        <div
+                          key={i}
+                          className="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-lg">
+                              {name.match(/\.(png|jpg|jpeg|gif|webp)$/i) ? "\u{1F5BC}" : name.match(/\.pdf$/i) ? "\u{1F4C4}" : "\u{1F4CE}"}
+                            </span>
+                            <span className="text-sm font-bold text-gray-700 truncate">{name}</span>
+                          </div>
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            download={name}
+                            className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90 flex-shrink-0"
+                          >
+                            Download
+                          </a>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

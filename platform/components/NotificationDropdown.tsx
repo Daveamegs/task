@@ -14,6 +14,7 @@ interface NotifItem {
   type: string;
   is_read: boolean;
   created_at: string;
+  task_id?: string;
 }
 
 const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole }) => {
@@ -33,7 +34,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
       // Clients: personal notifications from client_notifications
       const { data } = await supabaseAdmin
         .from("client_notifications")
-        .select("id, title, message, type, is_read, created_at")
+        .select("id, title, message, type, is_read, created_at, task_id")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
@@ -44,6 +45,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
         type: n.type,
         is_read: n.is_read,
         created_at: n.created_at,
+        task_id: n.task_id,
       }));
     } else if (userRole === UserRole.AGENT) {
       // Agents: broadcast from notifications + personal from client_notifications
@@ -56,7 +58,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
 
       const { data: personalData } = await supabaseAdmin
         .from("client_notifications")
-        .select("id, title, message, type, is_read, created_at")
+        .select("id, title, message, type, is_read, created_at, task_id")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
@@ -76,6 +78,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
         type: n.type || "assignment",
         is_read: n.is_read,
         created_at: n.created_at,
+        task_id: n.task_id,
       }));
 
       allItems = [...broadcast, ...personal].sort(
@@ -163,6 +166,49 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
     return `${days}d ago`;
   };
 
+  const getNotifClickPath = (notif: NotifItem): string => {
+    const t = notif.type;
+    switch (userRole) {
+      case UserRole.CLIENT:
+        if (t === "invoice") return "/app/invoices";
+        if (t === "payment") return "/app/invoices";
+        if (t === "report") return "/app/reports";
+        return "/app/tasks"; // task_update, assignment, etc.
+      case UserRole.ADMIN:
+      case UserRole.SUPER_ADMIN:
+        if (t === "invoice") return "/app/invoices-admin";
+        if (t === "payment") return "/app/payments";
+        if (t === "report") return "/app/manage-tasks";
+        return "/app/manage-tasks"; // task_update, etc.
+      case UserRole.MANAGER:
+        if (t === "invoice") return "/app/invoices-admin";
+        if (t === "payment") return "/app/payments";
+        if (t === "report") return "/app/manager-reports";
+        if (t === "assignment") return "/app/assignments";
+        return "/app/manage-tasks";
+      case UserRole.AGENT:
+        return "/app/agent-tasks"; // all types go to agent tasks
+      default:
+        return "/app";
+    }
+  };
+
+  const handleNotifClick = async (notif: NotifItem) => {
+    // Mark as read
+    if (!notif.is_read) {
+      if (userRole === UserRole.CLIENT || userRole === UserRole.AGENT) {
+        await supabaseAdmin.from("client_notifications").update({ is_read: true }).eq("id", notif.id);
+      }
+      if (userRole !== UserRole.CLIENT) {
+        await supabaseAdmin.from("notifications").update({ is_read: true }).eq("id", notif.id);
+      }
+      setNotifications((prev) => prev.map((n) => n.id === notif.id ? { ...n, is_read: true } : n));
+      setUnreadCount((c) => Math.max(0, c - 1));
+    }
+    setOpen(false);
+    navigate(getNotifClickPath(notif));
+  };
+
   const getNotifPath = () => {
     switch (userRole) {
       case UserRole.CLIENT:
@@ -213,6 +259,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
               notifications.map((n) => (
                 <div
                   key={n.id}
+                  onClick={() => handleNotifClick(n)}
                   className={`px-4 py-3 border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors ${
                     !n.is_read ? "bg-blue-50/30 border-l-2 border-l-[#2E3192]" : ""
                   }`}
@@ -225,7 +272,10 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
                       {n.description}
                     </p>
                   )}
-                  <p className="text-[10px] text-gray-400 mt-1">{timeAgo(n.created_at)}</p>
+                  <div className="flex items-center justify-between mt-1">
+                    <p className="text-[10px] text-gray-400">{timeAgo(n.created_at)}</p>
+                    <span className="text-[10px] text-[#2E3192] font-bold">View &rarr;</span>
+                  </div>
                 </div>
               ))
             )}

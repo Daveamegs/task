@@ -1,6 +1,21 @@
 import React, { useState, useEffect } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 
+/** Resolve a storage path to a downloadable public URL */
+const resolveFileUrl = (path: string): string => {
+  if (path.startsWith("http")) return path;
+  const { data } = supabase.storage.from("payment-proofs").getPublicUrl(path);
+  return data?.publicUrl || path;
+};
+
+/** Extract a human-readable filename from a storage path */
+const extractFilename = (path: string): string => {
+  const parts = path.split("/");
+  const raw = parts[parts.length - 1] || "file";
+  // Strip leading timestamp prefix like "1771824639515_"
+  return raw.replace(/^\d+_/, "");
+};
+
 interface ReportRow {
   id: string;
   task_id: string;
@@ -119,16 +134,17 @@ const ClientReports: React.FC = () => {
                     {report.file_urls && report.file_urls.length > 0 && (
                       <>
                         <button
-                          onClick={() => setPreviewUrl(report.file_urls![0])}
+                          onClick={() => setPreviewUrl(resolveFileUrl(report.file_urls![0]))}
                           className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-200 transition-all"
                           title="Preview"
                         >
                           &#128065; Preview
                         </button>
                         <a
-                          href={report.file_urls[0]}
+                          href={resolveFileUrl(report.file_urls[0])}
                           target="_blank"
                           rel="noopener noreferrer"
+                          download={extractFilename(report.file_urls[0])}
                           className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90 transition-all"
                         >
                           Download
@@ -151,51 +167,101 @@ const ClientReports: React.FC = () => {
         )}
       </div>
 
-      {/* Preview Overlay */}
-      {previewUrl && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-8"
-          onClick={() => setPreviewUrl(null)}
-        >
+      {/* Preview / Download Modal */}
+      {previewUrl && (() => {
+        const currentReport = reports.find((r) =>
+          r.file_urls?.some((f) => resolveFileUrl(f) === previewUrl)
+        );
+        return (
           <div
-            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-8"
+            onClick={() => setPreviewUrl(null)}
           >
-            <div className="p-4 border-b border-gray-100 flex justify-between items-center">
-              <h3 className="font-bold text-[#2E3192]">File Preview</h3>
-              <div className="flex items-center gap-3">
-                <a
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90"
-                >
-                  Open in New Tab
-                </a>
-                <button
-                  onClick={() => setPreviewUrl(null)}
-                  className="text-gray-400 hover:text-red-500 text-lg"
-                >
-                  &#10005;
-                </button>
+            <div
+              className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 className="font-bold text-[#2E3192]">File Preview</h3>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90"
+                  >
+                    Open in New Tab
+                  </a>
+                  <button
+                    onClick={() => setPreviewUrl(null)}
+                    className="text-gray-400 hover:text-red-500 text-lg"
+                  >
+                    &#10005;
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-auto p-4 space-y-4 bg-gray-50">
+                {/* Preview */}
+                <div className="flex items-center justify-center">
+                  {previewUrl.match(/\.(png|jpg|jpeg|gif|webp)/i) ? (
+                    <img src={previewUrl} alt="Preview" className="max-w-full max-h-[50vh] object-contain rounded-lg" />
+                  ) : previewUrl.match(/\.pdf/i) ? (
+                    <iframe src={previewUrl} className="w-full h-[50vh] rounded-lg border" title="PDF Preview" />
+                  ) : (
+                    <div className="text-center py-8 text-gray-400">
+                      <p className="text-3xl mb-2">&#128196;</p>
+                      <p className="font-bold">Preview not available for this file type</p>
+                      <p className="text-xs mt-1">Use "Open in New Tab" to view</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* All files list */}
+                {currentReport?.file_urls && currentReport.file_urls.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 border border-gray-100">
+                    <p className="text-xs font-bold text-gray-400 uppercase mb-3">
+                      All Attachments ({currentReport.file_urls.length})
+                    </p>
+                    <div className="space-y-2">
+                      {currentReport.file_urls.map((f, i) => {
+                        const url = resolveFileUrl(f);
+                        const name = extractFilename(f);
+                        return (
+                          <div key={i} className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-lg flex-shrink-0">
+                                {name.match(/\.(png|jpg|jpeg|gif|webp)$/i) ? "\u{1F5BC}" : name.match(/\.pdf$/i) ? "\u{1F4C4}" : "\u{1F4CE}"}
+                              </span>
+                              <span className="text-sm text-gray-700 truncate">{name}</span>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <button
+                                onClick={() => setPreviewUrl(url)}
+                                className="px-2 py-1 text-xs text-gray-500 hover:text-[#2E3192] font-bold"
+                              >
+                                Preview
+                              </button>
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download={name}
+                                className="px-2 py-1 text-xs text-white bg-[#2E3192] rounded-lg font-bold hover:opacity-90"
+                              >
+                                Download
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-gray-50">
-              {previewUrl.match(/\.(png|jpg|jpeg|gif|webp)$/i) ? (
-                <img src={previewUrl} alt="Preview" className="max-w-full max-h-[70vh] object-contain rounded-lg" />
-              ) : previewUrl.match(/\.pdf$/i) ? (
-                <iframe src={previewUrl} className="w-full h-[70vh] rounded-lg border" title="PDF Preview" />
-              ) : (
-                <div className="text-center py-12 text-gray-400">
-                  <p className="text-3xl mb-2">&#128196;</p>
-                  <p className="font-bold">Preview not available for this file type</p>
-                  <p className="text-xs mt-1">Use "Open in New Tab" to view</p>
-                </div>
-              )}
-            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

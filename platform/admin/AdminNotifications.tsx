@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabaseAdmin } from "../../lib/supabase";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 import Pagination from "../components/Pagination";
@@ -25,12 +26,20 @@ const typeConfig: Record<string, { icon: string; iconBg: string; iconColor: stri
   security: { icon: "&#128737;", iconBg: "bg-red-50", iconColor: "text-red-600" },
 };
 
+const getClickPath = (type: string): string => {
+  if (type === "invoice") return "/app/invoices-admin";
+  if (type === "payment") return "/app/payments";
+  if (type === "report") return "/app/manage-tasks";
+  return "/app/manage-tasks";
+};
+
 const AdminNotifications: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const navigate = useNavigate();
 
   const loadNotifications = async () => {
     setLoading(true);
@@ -169,7 +178,14 @@ const AdminNotifications: React.FC = () => {
           return (
             <div
               key={notif.id}
-              className={`bg-white p-4 rounded-2xl border shadow-sm hover:shadow-md transition-all flex gap-4 items-start ${
+              onClick={() => {
+                if (!notif.is_read) {
+                  supabaseAdmin.from("notifications").update({ is_read: true }).eq("id", notif.id);
+                  setNotifications((prev) => prev.map((n) => n.id === notif.id ? { ...n, is_read: true } : n));
+                }
+                navigate(getClickPath(notif.type));
+              }}
+              className={`bg-white p-4 rounded-2xl border shadow-sm hover:shadow-md transition-all flex gap-4 items-start cursor-pointer ${
                 !notif.is_read
                   ? "border-l-4 border-l-[#2E3192] border-t border-r border-b border-t-gray-100 border-r-gray-100 border-b-gray-100"
                   : "border-gray-100"
@@ -178,7 +194,7 @@ const AdminNotifications: React.FC = () => {
               <input
                 type="checkbox"
                 checked={selectedIds.has(notif.id)}
-                onChange={() => toggleSelect(notif.id)}
+                onChange={(e) => { e.stopPropagation(); toggleSelect(notif.id); }}
                 className="accent-[#2E3192] mt-2 flex-shrink-0"
               />
               <div className={`w-10 h-10 rounded-xl ${config.iconBg} ${config.iconColor} flex items-center justify-center text-lg flex-shrink-0`}>
@@ -199,6 +215,7 @@ const AdminNotifications: React.FC = () => {
                     <span className="text-xs text-gray-400">{timeAgo(notif.created_at)}</span>
                   </div>
                 </div>
+                <span className="text-[10px] text-[#2E3192] font-bold mt-1 inline-block">View &rarr;</span>
               </div>
             </div>
           );

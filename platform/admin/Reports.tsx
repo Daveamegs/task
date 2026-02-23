@@ -125,24 +125,23 @@ const Reports: React.FC = () => {
   }, [serviceBreakdown]);
 
   const exportCSV = () => {
-    const headers = [
-      "Service Type",
-      "Task Count",
-      "Revenue (Verified)",
-    ];
+    const headers = ["Service Type", "Task Count", "Percentage"];
+    const total = tasks.length || 1;
     const rows = serviceBreakdown.map((s) => {
-      const servicePayments = payments.filter((p) => {
-        // Approximate: total revenue per service type is not directly available
-        return true;
-      });
-      return `"${s.service}",${s.count},${kpis.totalRevenue}`;
+      const pct = ((s.count / total) * 100).toFixed(1);
+      return `"${s.service}",${s.count},${pct}%`;
     });
+    rows.push(`"TOTAL",${tasks.length},100%`);
+    rows.push("");
+    rows.push(`"Total Revenue (Verified)","${kpis.totalRevenue}",""`);
+    rows.push(`"Tasks Completed","${kpis.completedTasks}",""`);
+
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "oneus-report.csv";
+    a.download = `oneus-report-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

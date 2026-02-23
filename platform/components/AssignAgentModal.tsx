@@ -83,6 +83,22 @@ const AssignAgentModal: React.FC<Props> = ({ taskId, onClose, onAssigned }) => {
 
   const assignAgent = async (agentId: string) => {
     setAssigning(agentId);
+
+    // Guard: verify payment is confirmed before assigning
+    const { data: invoice } = await supabaseAdmin
+      .from("invoices")
+      .select("status")
+      .eq("task_id", taskId)
+      .order("issued_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (!invoice || invoice.status !== "paid") {
+      setToast({ message: "Cannot assign agent — payment has not been verified yet.", variant: "error" });
+      setAssigning(null);
+      return;
+    }
+
     const { error } = await supabaseAdmin
       .from("tasks")
       .update({ status: "Assigned" })

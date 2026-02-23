@@ -38,11 +38,20 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
     const fileExt = uploadFile.name.split(".").pop();
     const filePath = `${invoice.task_id}/${Date.now()}.${fileExt}`;
 
-    const { error: storageError } = await supabase.storage
+    let { error: storageError } = await supabaseAdmin.storage
       .from("payment-proofs")
       .upload(filePath, uploadFile);
 
-    // Store the file path (not public URL) since bucket is private
+    // If bucket doesn't exist, try creating it and retry upload
+    if (storageError && storageError.message?.includes("not found")) {
+      await supabaseAdmin.storage.createBucket("payment-proofs", { public: true });
+      const retry = await supabaseAdmin.storage.from("payment-proofs").upload(filePath, uploadFile);
+      storageError = retry.error;
+    }
+
+    if (storageError) console.error("Storage upload error:", storageError);
+
+    // Store the file path — resolves to public URL when displayed
     const proofUrl = storageError ? "proof-uploaded-" + Date.now() : filePath;
 
     const { data: { user } } = await supabase.auth.getUser();

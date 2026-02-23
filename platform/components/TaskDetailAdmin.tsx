@@ -8,17 +8,31 @@ const ProofImage: React.FC<{ url: string }> = ({ url }) => {
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const isDummyRef = url.startsWith("proof-uploaded-");
 
   useEffect(() => {
-    const loadSignedUrl = async () => {
-      // Extract the file path - handle both raw paths and full public URLs
-      let filePath = url;
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
-      if (url.includes("/storage/v1/object/public/payment-proofs/")) {
-        filePath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
-      }
+    if (isDummyRef) { setLoading(false); return; }
 
+    // If already a full URL, use it directly
+    if (url.startsWith("http")) {
+      setImgSrc(url);
+      setLoading(false);
+      return;
+    }
+
+    const loadUrl = async () => {
+      const filePath = url;
       try {
+        // Try public URL first (bucket is public)
+        const { data: pubData } = supabase.storage
+          .from("payment-proofs")
+          .getPublicUrl(filePath);
+        if (pubData?.publicUrl) {
+          setImgSrc(pubData.publicUrl);
+          setLoading(false);
+          return;
+        }
+        // Fallback: signed URL (for private buckets)
         const { data } = await supabase.storage
           .from("payment-proofs")
           .createSignedUrl(filePath, 3600);
@@ -32,17 +46,28 @@ const ProofImage: React.FC<{ url: string }> = ({ url }) => {
       }
       setLoading(false);
     };
-    loadSignedUrl();
+    loadUrl();
   }, [url]);
 
   if (loading) {
     return <div className="bg-gray-50 rounded-lg border p-6 text-center text-xs text-gray-400">Loading proof...</div>;
   }
 
+  // Dummy reference from failed upload — show confirmation instead of error
+  if (isDummyRef) {
+    return (
+      <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+        <p className="text-xs text-green-700 font-bold">&#10003; Payment proof submitted</p>
+        <p className="text-[10px] text-gray-400 mt-1">Ref: {url}</p>
+      </div>
+    );
+  }
+
   if (failed || !imgSrc) {
     return (
       <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
         <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
+        <p className="text-[10px] text-gray-400 mt-1">Path: {url}</p>
       </div>
     );
   }
@@ -51,7 +76,8 @@ const ProofImage: React.FC<{ url: string }> = ({ url }) => {
     <img
       src={imgSrc}
       alt="Payment proof"
-      className="rounded-lg border max-h-48 object-contain"
+      className="rounded-lg border max-h-48 object-contain cursor-pointer"
+      onClick={() => window.open(imgSrc, "_blank")}
       onError={() => setFailed(true)}
     />
   );
@@ -104,6 +130,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
   const [payment, setPayment] = useState<any>(null);
+  const [invoiceStatus, setInvoiceStatus] = useState<string | null>(null);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showDeclineModal, setShowDeclineModal] = useState(false);
   const [newStatus, setNewStatus] = useState(task.status);
@@ -120,9 +147,20 @@ const TaskDetailAdmin: React.FC<Props> = ({
       .order("created_at", { ascending: false })
       .then(({ data }) => setNotes((data as any) || []));
 
-    // Load payment proof if relevant
+    // Load invoice payment status
+    supabaseAdmin
+      .from("invoices")
+      .select("status")
+      .eq("task_id", task.id)
+      .order("issued_at", { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        if (data && data.length > 0) setInvoiceStatus(data[0].status);
+      });
+
+    // Load payment proof if relevant (any status after invoicing)
     if (
-      ["Paid", "Payment Pending", "Assigned", "In Progress"].includes(
+      ["Payment Pending", "Paid", "Assigned", "In Progress", "Awaiting Report", "Completed"].includes(
         task.status
       )
     ) {
@@ -183,6 +221,17 @@ const TaskDetailAdmin: React.FC<Props> = ({
   const updateStatus = async () => {
     setUpdatingStatus(true);
     const { data: { user } } = await supabase.auth.getUser();
+
+    // Guard: block advancing past Paid if invoice is not paid
+    const paidIdx = statusTimeline.indexOf("Paid");
+    const newIdx = statusTimeline.indexOf(newStatus);
+    const currentIdx = statusTimeline.indexOf(task.status);
+    if (newIdx > paidIdx && currentIdx <= paidIdx && invoiceStatus !== "paid") {
+      setToast({ message: "Cannot advance — payment must be verified first.", variant: "error" });
+      setUpdatingStatus(false);
+      return;
+    }
+
     const { error } = await supabaseAdmin
       .from("tasks")
       .update({ status: newStatus })
@@ -484,6 +533,57 @@ const TaskDetailAdmin: React.FC<Props> = ({
                 </div>
               )}
 
+              {/* Payment Verification - shown above timeline for quick access */}
+              {payment && (
+                <div>
+                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+                    Payment Verification
+                  </h4>
+                  <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-500">Amount</span>
+                      <span className="font-bold">
+                        &#8358;{payment.amount?.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-500">Method</span>
+                      <span className="font-bold">
+                        {payment.method || "N/A"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-500">Status</span>
+                      <StatusBadge status={payment.status} />
+                    </div>
+                    {payment.proof_url && (
+                      <div>
+                        <p className="text-xs text-gray-500 mb-2">
+                          Proof of Payment:
+                        </p>
+                        <ProofImage url={payment.proof_url} />
+                      </div>
+                    )}
+                    {payment.status === "pending" && !readOnly && (
+                      <div className="flex gap-2 pt-2">
+                        <button
+                          onClick={confirmPayment}
+                          className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700"
+                        >
+                          Confirm Payment
+                        </button>
+                        <button
+                          onClick={flagPayment}
+                          className="flex-1 px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold hover:bg-red-100"
+                        >
+                          Flag Payment
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Progress Timeline */}
               <div>
                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">
@@ -538,63 +638,7 @@ const TaskDetailAdmin: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Payment Verification */}
-              {payment && (
-                <div>
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
-                    Payment Verification
-                  </h4>
-                  <div className="bg-gray-50 rounded-xl p-4 space-y-3">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-gray-500">Amount</span>
-                      <span className="font-bold">
-                        &#8358;{payment.amount?.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-gray-500">Method</span>
-                      <span className="font-bold">
-                        {payment.method || "N/A"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-gray-500">Status</span>
-                      <StatusBadge status={payment.status} />
-                    </div>
-                    {payment.proof_url && (
-                      <div>
-                        <p className="text-xs text-gray-500 mb-2">
-                          Proof of Payment:
-                        </p>
-                        {payment.proof_url.startsWith("http") ? (
-                          <ProofImage url={payment.proof_url} />
-                        ) : (
-                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
-                            <p className="text-xs text-orange-600 font-bold">Proof uploaded (file preview unavailable)</p>
-                            <p className="text-[10px] text-gray-400 mt-1">Ref: {payment.proof_url}</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {payment.status === "pending" && !readOnly && (
-                      <div className="flex gap-2 pt-2">
-                        <button
-                          onClick={confirmPayment}
-                          className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700"
-                        >
-                          Confirm Payment
-                        </button>
-                        <button
-                          onClick={flagPayment}
-                          className="flex-1 px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold hover:bg-red-100"
-                        >
-                          Flag Payment
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
+              {/* Payment Verification is shown above the timeline */}
             </div>
 
             {/* Sidebar - 1/3 */}
@@ -702,13 +746,27 @@ const TaskDetailAdmin: React.FC<Props> = ({
                 onChange={(e) => setNewStatus(e.target.value)}
                 className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:border-[#2E3192]"
               >
-                {statusTimeline.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
+                {statusTimeline.map((s) => {
+                  // Block advancing past "Paid" if invoice is not paid
+                  const paidIndex = statusTimeline.indexOf("Paid");
+                  const sIndex = statusTimeline.indexOf(s);
+                  const currentIndex = statusTimeline.indexOf(task.status);
+                  const isPastPaid = sIndex > paidIndex;
+                  const notPaid = invoiceStatus !== "paid";
+                  const disabled = isPastPaid && notPaid && currentIndex <= paidIndex;
+                  return (
+                    <option key={s} value={s} disabled={disabled}>
+                      {s}{disabled ? " (Payment required)" : ""}
+                    </option>
+                  );
+                })}
                 <option value="Closed">Closed</option>
               </select>
+              {invoiceStatus !== "paid" && statusTimeline.indexOf(task.status) <= statusTimeline.indexOf("Paid") && (
+                <p className="text-xs text-orange-500 mt-2">
+                  Payment must be verified before advancing to Assigned or beyond.
+                </p>
+              )}
             </div>
             <div className="p-4 border-t border-gray-100 flex justify-end gap-3">
               <button

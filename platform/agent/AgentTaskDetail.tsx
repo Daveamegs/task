@@ -163,7 +163,7 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
     const fileUrls: string[] = [];
     for (const file of uploadFiles) {
       const path = `reports/${taskId}/${Date.now()}_${file.name}`;
-      const { error } = await supabase.storage.from("payment-proofs").upload(path, file);
+      const { error } = await supabaseAdmin.storage.from("payment-proofs").upload(path, file);
       if (!error) {
         fileUrls.push(path);
       }

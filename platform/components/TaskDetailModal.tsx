@@ -3,6 +3,13 @@ import { TaskStatus } from "../../types";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import PaymentFlowModal from "./PaymentFlowModal";
 import DeclineReasonModal from "./DeclineReasonModal";
+
+/** Resolve a storage path to a downloadable public URL */
+const resolveFileUrl = (path: string): string => {
+  if (path.startsWith("http")) return path;
+  const { data } = supabase.storage.from("payment-proofs").getPublicUrl(path);
+  return data?.publicUrl || path;
+};
 import Toast from "./Toast";
 
 interface Task {
@@ -149,9 +156,16 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
     const fileExt = uploadFile.name.split(".").pop();
     const filePath = `${task.id}/${Date.now()}.${fileExt}`;
 
-    const { error: storageError } = await supabase.storage
+    let { error: storageError } = await supabaseAdmin.storage
       .from("payment-proofs")
       .upload(filePath, uploadFile);
+
+    // If bucket doesn't exist, try creating it and retry
+    if (storageError && storageError.message?.includes("not found")) {
+      await supabaseAdmin.storage.createBucket("payment-proofs", { public: true });
+      const retry = await supabaseAdmin.storage.from("payment-proofs").upload(filePath, uploadFile);
+      storageError = retry.error;
+    }
 
     if (storageError) {
       setToast({ message: "Upload failed: " + storageError.message, variant: "error" });
@@ -436,15 +450,32 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
               <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">
                 Attachments ({report.file_urls.length})
               </p>
+              {/* Image previews */}
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                {report.file_urls
+                  .filter((f) => f.match(/\.(png|jpg|jpeg|gif|webp)/i))
+                  .map((f, i) => (
+                    <img
+                      key={i}
+                      src={resolveFileUrl(f)}
+                      alt={`Attachment ${i + 1}`}
+                      className="rounded-xl border max-h-40 w-full object-contain cursor-pointer hover:opacity-80"
+                      onClick={() => window.open(resolveFileUrl(f), "_blank")}
+                    />
+                  ))}
+              </div>
               <div className="space-y-2">
                 {report.file_urls.map((url, i) => {
-                  const fileName = url.split("/").pop() || `Attachment ${i + 1}`;
+                  const resolved = resolveFileUrl(url);
+                  const rawName = url.split("/").pop() || `Attachment ${i + 1}`;
+                  const fileName = rawName.replace(/^\d+_/, "");
                   return (
                     <a
                       key={i}
-                      href={url}
+                      href={resolved}
                       target="_blank"
                       rel="noopener noreferrer"
+                      download={fileName}
                       className="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-xl hover:border-[#2E3192] hover:shadow-sm transition-all group"
                     >
                       <div className="flex items-center gap-3">
@@ -466,10 +497,23 @@ const TaskDetailModal: React.FC<Props> = ({ task, onClose, onContinueDraft }) =>
             </div>
           )}
 
-          {/* Full Report Download */}
-          <button className="w-full px-4 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-all text-sm flex items-center justify-center gap-2">
-            <span>&#128196;</span> Download Full Report
-          </button>
+          {/* Download All Files */}
+          {report.file_urls && report.file_urls.length > 0 && (
+            <button
+              onClick={() => {
+                report.file_urls!.forEach((f) => {
+                  const a = document.createElement("a");
+                  a.href = resolveFileUrl(f);
+                  a.target = "_blank";
+                  a.download = (f.split("/").pop() || "file").replace(/^\d+_/, "");
+                  a.click();
+                });
+              }}
+              className="w-full px-4 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-all text-sm flex items-center justify-center gap-2"
+            >
+              <span>&#128196;</span> Download All Files ({report.file_urls.length})
+            </button>
+          )}
         </div>
       ) : (
         <div className="text-center py-8">

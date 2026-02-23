@@ -2,6 +2,13 @@ import React, { useEffect, useState } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "./StatusBadge";
 
+/** Resolve a storage path to a downloadable public URL */
+const resolveFileUrl = (path: string): string => {
+  if (path.startsWith("http")) return path;
+  const { data } = supabase.storage.from("payment-proofs").getPublicUrl(path);
+  return data?.publicUrl || path;
+};
+
 interface ReportReviewModalProps {
   taskId: string;
   taskService: string;
@@ -203,24 +210,27 @@ const ReportReviewModal: React.FC<ReportReviewModalProps> = ({
                     Proof & Attachments ({report.file_urls.length})
                   </h4>
                   <div className="grid grid-cols-3 gap-3">
-                    {report.file_urls.map((url, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setZoomImage(url)}
-                        className="relative group rounded-xl overflow-hidden border border-gray-100 hover:border-[#2E3192] transition-colors"
-                      >
-                        <img
-                          src={url}
-                          alt={`Proof ${idx + 1}`}
-                          className="w-full h-28 object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 text-xs font-bold">
-                            View
-                          </span>
-                        </div>
-                      </button>
-                    ))}
+                    {report.file_urls.map((url, idx) => {
+                      const resolved = resolveFileUrl(url);
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => setZoomImage(resolved)}
+                          className="relative group rounded-xl overflow-hidden border border-gray-100 hover:border-[#2E3192] transition-colors"
+                        >
+                          <img
+                            src={resolved}
+                            alt={`Proof ${idx + 1}`}
+                            className="w-full h-28 object-cover"
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                            <span className="text-white opacity-0 group-hover:opacity-100 text-xs font-bold">
+                              View
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { ApprovalItem } from "../../types";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 import StatusBadge from "../components/StatusBadge";
+
+const getDetailsPath = (item: ApprovalItem): string => {
+  if (item.type === "Quote") return "/app/manage-tasks?tab=Submitted";
+  if (item.type === "Expense") return "/app/payments";
+  if (item.type === "Onboarding") return "/app/manage-tasks?tab=Awaiting Report";
+  return "/app/manage-tasks";
+};
 
 const ManagerApprovals: React.FC = () => {
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
@@ -11,6 +19,7 @@ const ManagerApprovals: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchApprovals = async () => {
@@ -168,14 +177,15 @@ const ManagerApprovals: React.FC = () => {
           {filtered.map((item) => (
             <div
               key={item.id}
-              className={`bg-white rounded-xl border border-gray-100 p-5 hover:shadow-md transition-all flex items-start gap-4 ${
+              onClick={() => navigate(getDetailsPath(item))}
+              className={`bg-white rounded-xl border border-gray-100 p-5 hover:shadow-md transition-all flex items-start gap-4 cursor-pointer ${
                 selected.has(item.id) ? "ring-2 ring-[#2E3192]/30 bg-blue-50/20" : ""
               }`}
             >
               <input
                 type="checkbox"
                 checked={selected.has(item.id)}
-                onChange={() => toggleSelect(item.id)}
+                onChange={(e) => { e.stopPropagation(); toggleSelect(item.id); }}
                 className="mt-1 accent-[#2E3192]"
               />
 
@@ -206,13 +216,16 @@ const ManagerApprovals: React.FC = () => {
 
               <div className="flex gap-2 flex-shrink-0">
                 <button
-                  onClick={() => handleApprove(item.id)}
+                  onClick={(e) => { e.stopPropagation(); handleApprove(item.id); }}
                   className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-colors"
                 >
                   Approve
                 </button>
-                <button className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-200 transition-colors">
-                  Details
+                <button
+                  onClick={(e) => { e.stopPropagation(); navigate(getDetailsPath(item)); }}
+                  className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:bg-[#252780] transition-colors"
+                >
+                  {item.type === "Quote" ? "Create Quote" : item.type === "Expense" ? "Verify" : "Review"}
                 </button>
               </div>
             </div>

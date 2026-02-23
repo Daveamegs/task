@@ -9,34 +9,57 @@ const ProofImage: React.FC<{ url: string; className?: string; onClick?: () => vo
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const isDummyRef = url.startsWith("proof-uploaded-");
 
   useEffect(() => {
-    const loadSignedUrl = async () => {
-      let filePath = url;
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
-      if (url.includes("/storage/v1/object/public/payment-proofs/")) {
-        filePath = url.replace(`${supabaseUrl}/storage/v1/object/public/payment-proofs/`, "");
-      }
+    if (isDummyRef) { setLoading(false); return; }
+
+    if (url.startsWith("http")) {
+      setImgSrc(url);
+      setLoading(false);
+      return;
+    }
+
+    const loadUrl = async () => {
+      const filePath = url;
       try {
+        const { data: pubData } = supabase.storage
+          .from("payment-proofs")
+          .getPublicUrl(filePath);
+        if (pubData?.publicUrl) {
+          setImgSrc(pubData.publicUrl);
+          setLoading(false);
+          return;
+        }
         const { data } = await supabase.storage
           .from("payment-proofs")
           .createSignedUrl(filePath, 3600);
-        if (data?.signedUrl) { setImgSrc(data.signedUrl); }
-        else { setFailed(true); }
+        if (data?.signedUrl) setImgSrc(data.signedUrl);
+        else setFailed(true);
       } catch { setFailed(true); }
       setLoading(false);
     };
-    loadSignedUrl();
+    loadUrl();
   }, [url]);
 
   if (loading) {
     return <div className="bg-gray-50 rounded-xl p-6 text-center"><p className="text-xs text-gray-400">Loading proof...</p></div>;
   }
 
+  if (isDummyRef) {
+    return (
+      <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+        <p className="text-xs text-green-700 font-bold">&#10003; Payment proof submitted</p>
+        <p className="text-[10px] text-gray-400 mt-1">Ref: {url}</p>
+      </div>
+    );
+  }
+
   if (failed || !imgSrc) {
     return (
       <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
         <p className="text-xs text-orange-600 font-bold">Proof uploaded (image could not be loaded)</p>
+        <p className="text-[10px] text-gray-400 mt-1">Path: {url}</p>
       </div>
     );
   }
@@ -45,8 +68,8 @@ const ProofImage: React.FC<{ url: string; className?: string; onClick?: () => vo
     <img
       src={imgSrc}
       alt="Payment proof"
-      className={className || "rounded-xl border max-h-60 object-contain w-full"}
-      onClick={onClick}
+      className={className || "rounded-xl border max-h-60 object-contain w-full cursor-pointer"}
+      onClick={onClick || (() => window.open(imgSrc, "_blank"))}
       onError={() => setFailed(true)}
     />
   );
