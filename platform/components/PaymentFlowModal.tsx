@@ -31,7 +31,22 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
   };
 
   const handleUploadProof = async () => {
-    if (!uploadFile) return;
+    if (!uploadFile || uploading) return;
+
+    // Validate file size (5MB max)
+    const MAX_FILE_SIZE = 5 * 1024 * 1024;
+    if (uploadFile.size > MAX_FILE_SIZE) {
+      setToast({ message: `File too large (${(uploadFile.size / 1024 / 1024).toFixed(1)}MB). Maximum is 5MB.`, variant: "error" });
+      return;
+    }
+
+    // Validate file type
+    const validTypes = ["image/png", "image/jpeg", "image/jpg", "application/pdf"];
+    if (!validTypes.includes(uploadFile.type)) {
+      setToast({ message: "Only PNG, JPG, or PDF files are accepted.", variant: "error" });
+      return;
+    }
+
     setUploading(true);
 
     // Upload to private storage bucket
@@ -69,21 +84,23 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
     }
 
     // Update task status to Payment Pending
-    await supabaseAdmin
+    const { error: taskUpdateError } = await supabaseAdmin
       .from("tasks")
       .update({ status: "Payment Pending" })
       .eq("id", invoice.task_id);
+    if (taskUpdateError) console.error("Failed to update task status:", taskUpdateError);
 
     // Record status history
-    await supabaseAdmin.from("task_status_history").insert({
+    const { error: historyError } = await supabaseAdmin.from("task_status_history").insert({
       task_id: invoice.task_id,
       status: "Payment Pending",
       changed_by: user?.id,
       note: "Payment proof uploaded by client",
     });
+    if (historyError) console.error("Failed to record status history:", historyError);
 
     // Create approval item for Manager/Admin verification
-    await supabaseAdmin.from("approvals").insert({
+    const { error: approvalError } = await supabaseAdmin.from("approvals").insert({
       title: "Payment Verification",
       type: "Expense",
       priority: "High",
@@ -92,9 +109,10 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
       task_id: invoice.task_id,
       created_by: user?.id,
     });
+    if (approvalError) console.error("Failed to create approval:", approvalError);
 
     // Notify admin about payment proof submission
-    await supabaseAdmin.from("notifications").insert([
+    const { error: notifError } = await supabaseAdmin.from("notifications").insert([
       {
         title: "Payment Proof Uploaded",
         description: "A client has uploaded payment proof and is awaiting verification.",
@@ -110,6 +128,7 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
         is_read: false,
       },
     ]);
+    if (notifError) console.error("Failed to send notifications:", notifError);
 
     // Also notify client
     if (user) {
@@ -131,7 +150,19 @@ const PaymentFlowModal: React.FC<Props> = ({ invoice, onClose, onComplete }) => 
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files[0];
-    if (file) setUploadFile(file);
+    if (file) {
+      const MAX_FILE_SIZE = 5 * 1024 * 1024;
+      const validTypes = ["image/png", "image/jpeg", "image/jpg", "application/pdf"];
+      if (file.size > MAX_FILE_SIZE) {
+        setToast({ message: `File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum is 5MB.`, variant: "error" });
+        return;
+      }
+      if (!validTypes.includes(file.type)) {
+        setToast({ message: "Only PNG, JPG, or PDF files are accepted.", variant: "error" });
+        return;
+      }
+      setUploadFile(file);
+    }
   };
 
   const renderMethodStep = () => (

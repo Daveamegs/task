@@ -135,13 +135,31 @@ const AgentTaskDetail: React.FC<Props> = ({ taskId, onBack }) => {
     setStatusUpdating(false);
   };
 
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB per file for reports
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) setUploadFiles(Array.from(e.target.files));
+    if (e.target.files) {
+      const files = Array.from(e.target.files);
+      const oversized = files.filter(f => f.size > MAX_FILE_SIZE);
+      if (oversized.length > 0) {
+        setToast({ message: `File(s) exceed 10MB limit: ${oversized.map(f => f.name).join(", ")}`, variant: "error" });
+        return;
+      }
+      setUploadFiles(files);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (e.dataTransfer.files) setUploadFiles(Array.from(e.dataTransfer.files));
+    if (e.dataTransfer.files) {
+      const files = Array.from(e.dataTransfer.files);
+      const oversized = files.filter(f => f.size > MAX_FILE_SIZE);
+      if (oversized.length > 0) {
+        setToast({ message: `File(s) exceed 10MB limit: ${oversized.map(f => f.name).join(", ")}`, variant: "error" });
+        return;
+      }
+      setUploadFiles(files);
+    }
   };
 
   const allChecked = checklist.length > 0 && checklist.every((c) => c.checked);

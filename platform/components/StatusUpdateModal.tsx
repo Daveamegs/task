@@ -49,10 +49,23 @@ const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
   const nextStatuses = statusFlow[currentStatus] || [];
 
   const handleUpdate = async () => {
-    if (!selectedStatus) return;
+    if (!selectedStatus || processing) return;
     setProcessing(true);
 
     const { data: { user } } = await supabase.auth.getUser();
+
+    // Optimistic lock: verify task status hasn't changed since modal opened
+    const { data: currentTask } = await supabaseAdmin
+      .from("tasks")
+      .select("status")
+      .eq("id", taskId)
+      .single();
+
+    if (currentTask?.status !== currentStatus) {
+      setToast({ message: "Task status was changed by another user. Please close and try again.", variant: "warning" });
+      setProcessing(false);
+      return;
+    }
 
     const { error } = await supabaseAdmin
       .from("tasks")

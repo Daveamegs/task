@@ -32,8 +32,15 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   }, []);
 
   const handleSubmit = async () => {
+    if (isLoading) return; // Prevent double-click re-entry
+
     if (!serviceType) {
       setToast({ message: "Please select a service type", variant: "warning" });
+      return;
+    }
+
+    if (!state || !state.trim()) {
+      setToast({ message: "Please select a target state/location", variant: "warning" });
       return;
     }
 
@@ -47,72 +54,81 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
     setIsLoading(true);
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
-    if (userError || !user) {
-      setToast({ message: "You are not logged in", variant: "error" });
-      setIsLoading(false);
-      return;
-    }
+      if (userError || !user) {
+        setToast({ message: "You are not logged in", variant: "error" });
+        setIsLoading(false);
+        return;
+      }
 
-    const { data: taskData, error } = await supabaseAdmin.from("tasks").insert({
-      client_id: user.id,
-      service_type: finalServiceType,
-      location: state,
-      instructions: instructions,
-      status: "Submitted",
-    }).select("id").single();
+      const { data: taskData, error } = await supabaseAdmin.from("tasks").insert({
+        client_id: user.id,
+        service_type: finalServiceType,
+        location: state,
+        instructions: instructions,
+        status: "Submitted",
+      }).select("id").single();
 
-    if (error) {
-      console.error(error);
-      setToast({ message: "Failed to submit task: " + error.message, variant: "error" });
-      setIsLoading(false);
-      return;
-    }
+      if (error) {
+        console.error(error);
+        setToast({ message: "Failed to submit task: " + error.message, variant: "error" });
+        setIsLoading(false);
+        return;
+      }
 
-    // Create approval item for Manager review
-    await supabaseAdmin.from("approvals").insert({
-      title: "New Task Request",
-      type: "Quote",
-      priority: "Normal",
-      description: `${finalServiceType} in ${state}${instructions ? " — " + instructions.slice(0, 120) : ""}`,
-      task_id: taskData?.id,
-      created_by: user.id,
-    });
+      // Create approval item for Manager review
+      const { error: approvalError } = await supabaseAdmin.from("approvals").insert({
+        title: "New Task Request",
+        type: "Quote",
+        priority: "Normal",
+        description: `${finalServiceType} in ${state}${instructions ? " — " + instructions.slice(0, 120) : ""}`,
+        task_id: taskData?.id,
+        created_by: user.id,
+      });
+      if (approvalError) console.error("Failed to create approval:", approvalError);
 
-    // Notify admin and manager about new task submission
-    await supabaseAdmin.from("notifications").insert([
-      {
-        title: "New Task Submitted",
-        description: `New ${finalServiceType} request in ${state}.`,
+      // Notify admin and manager about new task submission
+      const { error: notifError } = await supabaseAdmin.from("notifications").insert([
+        {
+          title: "New Task Submitted",
+          description: `New ${finalServiceType} request in ${state}.`,
+          type: "task_update",
+          target_role: "Admin",
+          is_read: false,
+        },
+        {
+          title: "New Task Submitted",
+          description: `New ${finalServiceType} request in ${state}.`,
+          type: "task_update",
+          target_role: "Manager",
+          is_read: false,
+        },
+      ]);
+      if (notifError) console.error("Failed to send notifications:", notifError);
+
+      // Send confirmation notification to the client
+      const { error: clientNotifError } = await supabaseAdmin.from("client_notifications").insert({
+        user_id: user.id,
+        task_id: taskData?.id,
+        title: "Task Submitted Successfully",
+        message: `Your ${finalServiceType} request in ${state} has been submitted. An admin will review it and generate an invoice shortly.`,
         type: "task_update",
-        target_role: "Admin",
         is_read: false,
-      },
-      {
-        title: "New Task Submitted",
-        description: `New ${finalServiceType} request in ${state}.`,
-        type: "task_update",
-        target_role: "Manager",
-        is_read: false,
-      },
-    ]);
+      });
+      if (clientNotifError) console.error("Failed to send client notification:", clientNotifError);
 
-    // Send confirmation notification to the client
-    await supabaseAdmin.from("client_notifications").insert({
-      user_id: user.id,
-      task_id: taskData?.id,
-      title: "Task Submitted Successfully",
-      message: `Your ${finalServiceType} request in ${state} has been submitted. An admin will review it and generate an invoice shortly.`,
-      type: "task_update",
-      is_read: false,
-    });
-
-    setToast({ message: "Task submitted successfully!", variant: "success" });
-    setTimeout(() => onClose(), 1500);
+      setToast({ message: "Task submitted successfully!", variant: "success" });
+      setTimeout(() => onClose(), 1500);
+    } catch (err) {
+      console.error("Task submission error:", err);
+      setToast({ message: "An unexpected error occurred. Please try again.", variant: "error" });
+      setIsLoading(false);
+    }
   };
 
   return (

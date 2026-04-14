@@ -23,18 +23,32 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
 
-  const total =
-    (parseFloat(baseFee) || 0) + (parseFloat(logistics) || 0);
+  const rawTotal = (parseFloat(baseFee) || 0) + (parseFloat(logistics) || 0);
+  const total = Math.round(rawTotal * 100) / 100; // Round to 2 decimal places
 
   const handleSubmit = async () => {
-    if (total <= 0) return;
+    if (saving) return; // Prevent double-click
+
+    const baseFeeNum = parseFloat(baseFee) || 0;
+    const logisticsNum = parseFloat(logistics) || 0;
+
+    if (baseFeeNum < 0 || logisticsNum < 0) {
+      setToast({ message: "Amounts cannot be negative", variant: "warning" });
+      return;
+    }
+
+    if (total <= 0) {
+      setToast({ message: "Total must be greater than zero", variant: "warning" });
+      return;
+    }
+
     setSaving(true);
 
     const { data: { user } } = await supabase.auth.getUser();
 
     const { error: invError } = await supabaseAdmin.from("invoices").insert({
       task_id: task.id,
-      amount: total,
+      amount: parseFloat(total.toFixed(2)),
       status: "unpaid",
       issued_by: user?.id,
     });
@@ -55,15 +69,16 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
     }
 
     // Record status history
-    await supabaseAdmin.from("task_status_history").insert({
+    const { error: historyError } = await supabaseAdmin.from("task_status_history").insert({
       task_id: task.id,
       status: "Invoiced",
       changed_by: user?.id,
       note: `Quote generated: ₦${total.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`,
     });
+    if (historyError) console.error("Failed to record status history:", historyError);
 
     // Create approval item for Manager review
-    await supabaseAdmin.from("approvals").insert({
+    const { error: approvalError } = await supabaseAdmin.from("approvals").insert({
       title: `Quote: ${task.service_type}`,
       type: "Quote",
       priority: "High",
@@ -72,6 +87,7 @@ const QuoteGenerationModal: React.FC<Props> = ({ task, onClose, onCreated }) => 
       task_id: task.id,
       created_by: user?.id,
     });
+    if (approvalError) console.error("Failed to create approval:", approvalError);
 
     // Send client notification about invoice
     if (task.client_id) {

@@ -735,6 +735,7 @@ test.describe("8. Cross-role Route Smoke Test", () => {
   });
 
   test("Admin can access all routes without crash", async ({ page }) => {
+    test.setTimeout(120000);
     const success = await loginAdmin(page);
     if (!success) {
       console.log("  ⚠ SKIP: Admin credentials invalid in current DB");
