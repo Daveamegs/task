@@ -438,7 +438,7 @@ const ManagerDashboard: React.FC = () => {
                       </td>
                       <td className="py-3 text-right">
                         <button
-                          onClick={() => navigate("/app/manage-tasks")}
+                          onClick={() => navigate(`/app/manage-tasks?task=${t.id}`)}
                           className="px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-[10px] font-bold hover:bg-gray-200 transition-colors"
                         >
                           View

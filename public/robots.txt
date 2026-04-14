@@ -1,0 +1,48 @@
+User-agent: *
+# Only allow marketing pages
+Allow: /$
+Allow: /services$
+Allow: /how-it-works$
+Allow: /pricing$
+Allow: /about$
+Allow: /contact$
+Allow: /terms$
+Allow: /privacy$
+
+# Block everything else
+Disallow: /app/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /portal-selection
+Disallow: /admin/
+Disallow: /manager/
+Disallow: /contact-requests/
+Disallow: /contact-requests
+Disallow: /product-category/
+Disallow: /product-category
+Disallow: /wp-content/
+Disallow: /wp-admin/
+Disallow: /wp-includes/
+Disallow: /wp-login.php
+Disallow: /xmlrpc.php
+Disallow: /feed/
+Disallow: /author/
+Disallow: /tag/
+Disallow: /category/
+
+# Aggressive crawlers
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+Sitemap: https://oneusglobal.com/sitemap.xml

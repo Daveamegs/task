@@ -1,14 +1,35 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import Toast from "./Toast";
 
 const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const [serviceType, setServiceType] = useState("Property Visit");
+  const [serviceTypes, setServiceTypes] = useState<string[]>([]);
+  const [targetStates, setTargetStates] = useState<string[]>([]);
+  const [serviceType, setServiceType] = useState("");
   const [customService, setCustomService] = useState("");
-  const [state, setState] = useState("Lagos");
+  const [state, setState] = useState("");
   const [instructions, setInstructions] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingOptions, setLoadingOptions] = useState(true);
   const [toast, setToast] = useState<{ message: string; variant: "info" | "success" | "warning" | "error" } | null>(null);
+
+  // Load service types and target states from DB
+  useEffect(() => {
+    const load = async () => {
+      const [stRes, tsRes] = await Promise.all([
+        supabaseAdmin.from("service_types").select("name").eq("is_active", true).order("name"),
+        supabaseAdmin.from("target_states").select("name").eq("is_active", true).order("name"),
+      ]);
+      const types = (stRes.data || []).map((s: any) => s.name);
+      const states = (tsRes.data || []).map((s: any) => s.name);
+      setServiceTypes(types);
+      setTargetStates(states);
+      if (types.length > 0) setServiceType(types[0]);
+      if (states.length > 0) setState(states[0]);
+      setLoadingOptions(false);
+    };
+    load();
+  }, []);
 
   const handleSubmit = async () => {
     if (!serviceType) {
@@ -26,7 +47,6 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
     setIsLoading(true);
 
-    // 1. Get logged in user
     const {
       data: { user },
       error: userError,
@@ -38,8 +58,7 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       return;
     }
 
-    // 2. Insert task
-    const { data: taskData, error } = await supabase.from("tasks").insert({
+    const { data: taskData, error } = await supabaseAdmin.from("tasks").insert({
       client_id: user.id,
       service_type: finalServiceType,
       location: state,
@@ -110,81 +129,83 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </div>
 
         <div className="p-8 overflow-y-auto space-y-6">
-          <div className="grid grid-cols-2 gap-6">
-            <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
-                Service Type
-              </label>
-              <select
-                value={serviceType}
-                onChange={(e) => setServiceType(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue"
-              >
-                <option>Property Visit</option>
-                <option>Document Filing</option>
-                <option>Event Representation</option>
-                <option>Errand Fulfilment</option>
-                <option>Others</option>
-              </select>
-            </div>
+          {loadingOptions ? (
+            <div className="text-center text-gray-400 py-8">Loading options...</div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
+                    Service Type
+                  </label>
+                  <select
+                    value={serviceType}
+                    onChange={(e) => setServiceType(e.target.value)}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  >
+                    {serviceTypes.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                    <option value="Others">Others</option>
+                  </select>
+                </div>
 
-            <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
-                Target State
-              </label>
-              <select
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue"
-              >
-                <option>Lagos</option>
-                <option>Abuja (FCT)</option>
-                <option>Rivers (PH)</option>
-                <option>Kano</option>
-                <option>Oyo (Ibadan)</option>
-              </select>
-            </div>
-          </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
+                    Target State
+                  </label>
+                  <select
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  >
+                    {targetStates.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-          {/* Show only if "Others" is selected */}
-          {serviceType === "Others" && (
-            <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
-                Describe the service
-              </label>
-              <input
-                type="text"
-                value={customService}
-                onChange={(e) => setCustomService(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl"
-                placeholder="Describe what you need done..."
-              />
-            </div>
+              {serviceType === "Others" && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
+                    Describe the service
+                  </label>
+                  <input
+                    type="text"
+                    value={customService}
+                    onChange={(e) => setCustomService(e.target.value)}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl"
+                    placeholder="Describe what you need done..."
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
+                  Detailed Instructions
+                </label>
+                <textarea
+                  rows={5}
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  placeholder="Describe exactly what needs to be done..."
+                ></textarea>
+              </div>
+
+              <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100">
+                <h4 className="text-sm font-bold brand-blue mb-2">
+                  Secure Submission
+                </h4>
+                <p className="text-xs text-blue-600/70 leading-relaxed">
+                  By submitting, you agree to our representation terms. An Admin will
+                  review your request and generate an invoice within 1-2 business
+                  hours.
+                </p>
+              </div>
+            </>
           )}
-
-          <div>
-            <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
-              Detailed Instructions
-            </label>
-            <textarea
-              rows={5}
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue"
-              placeholder="Describe exactly what needs to be done..."
-            ></textarea>
-          </div>
-
-          <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100">
-            <h4 className="text-sm font-bold brand-blue mb-2">
-              🔒 Secure Submission
-            </h4>
-            <p className="text-xs text-blue-600/70 leading-relaxed">
-              By submitting, you agree to our representation terms. An Admin will
-              review your request and generate an invoice within 1-2 business
-              hours.
-            </p>
-          </div>
         </div>
 
         <div className="p-8 bg-gray-50 border-t border-gray-100 flex justify-end space-x-4">
@@ -195,9 +216,9 @@ const TaskForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             Cancel
           </button>
           <button
-            disabled={isLoading}
+            disabled={isLoading || loadingOptions}
             onClick={handleSubmit}
-            className="px-10 py-3 bg-brand-blue text-white rounded-xl font-bold hover:shadow-lg transition-all"
+            className="px-10 py-3 bg-brand-blue text-white rounded-xl font-bold hover:shadow-lg transition-all disabled:opacity-50"
           >
             {isLoading ? "Submitting..." : "Submit Request"}
           </button>

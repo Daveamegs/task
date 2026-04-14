@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { useNavigate } from "react-router-dom";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import "../../lib/chartSetup";
 import { Bar, Doughnut } from "react-chartjs-2";
 import AdminStatsCard from "../components/AdminStatsCard";
@@ -29,6 +30,7 @@ interface NotificationRow {
 }
 
 const AdminDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,32 +50,31 @@ const AdminDashboard: React.FC = () => {
 
     const [pendingRes, allTaskRes, notifRes, paymentRes, agentRes] =
       await Promise.all([
-        supabase
+        supabaseAdmin
           .from("tasks")
           .select(
             `id, service_type, location, status, created_at, profiles:client_id ( full_name, email )`
           )
           .order("created_at", { ascending: false })
           .limit(50),
-        supabase
+        supabaseAdmin
           .from("tasks")
           .select("id, service_type, status, created_at")
           .order("created_at", { ascending: false }),
-        supabase
+        supabaseAdmin
           .from("notifications")
           .select("id, title, description, type, created_at")
-          .eq("target_role", "admin")
+          .eq("target_role", "Admin")
           .order("created_at", { ascending: false })
           .limit(3),
-        supabase
+        supabaseAdmin
           .from("payments")
-          .select("amount")
+          .select("status, invoice:invoice_id(amount)")
           .eq("status", "verified"),
-        supabase
+        supabaseAdmin
           .from("profiles")
           .select("id")
-          .eq("role", "Agent")
-          .eq("status", "available"),
+          .in("role", ["Agent", "agent"]),
       ]);
 
     setTasks(pendingRes.data || []);
@@ -81,7 +82,7 @@ const AdminDashboard: React.FC = () => {
     setNotifications(notifRes.data || []);
     setTotalRevenue(
       (paymentRes.data || []).reduce(
-        (s: number, p: any) => s + (p.amount || 0),
+        (s: number, p: any) => s + ((p.invoice as any)?.amount || 0),
         0
       )
     );
@@ -90,7 +91,7 @@ const AdminDashboard: React.FC = () => {
     // Fetch status history for visible tasks
     const taskIds = (pendingRes.data || []).map((t: any) => t.id);
     if (taskIds.length > 0) {
-      const { data: historyData } = await supabase
+      const { data: historyData } = await supabaseAdmin
         .from("task_status_history")
         .select("*")
         .in("task_id", taskIds)
@@ -172,11 +173,12 @@ const AdminDashboard: React.FC = () => {
     };
   }, [allTasks]);
 
-  // Doughnut: status breakdown
+  // Doughnut: status breakdown (normalize to prevent duplicates)
   const statusChartData = useMemo(() => {
     const statusCounts: Record<string, number> = {};
     allTasks.forEach((t) => {
-      statusCounts[t.status] = (statusCounts[t.status] || 0) + 1;
+      const normalized = (t.status || "Unknown").trim();
+      statusCounts[normalized] = (statusCounts[normalized] || 0) + 1;
     });
     const labels = Object.keys(statusCounts);
     const data = Object.values(statusCounts);
@@ -273,42 +275,57 @@ const AdminDashboard: React.FC = () => {
         );
       case "Pending Invoice":
         return (
-          <span className="px-4 py-2 bg-yellow-50 text-yellow-700 text-[11px] font-bold rounded-xl">
+          <button
+            onClick={() => navigate(`/app/manage-tasks?task=${task.id}`)}
+            className="px-4 py-2 bg-yellow-50 text-yellow-700 text-[11px] font-bold rounded-xl hover:bg-yellow-100 transition-colors cursor-pointer"
+          >
             Generate Invoice
-          </span>
+          </button>
         );
       case "Payment Pending":
         return (
-          <span className="px-4 py-2 bg-orange-50 text-orange-700 text-[11px] font-bold rounded-xl">
+          <button
+            onClick={() => navigate(`/app/manage-tasks?task=${task.id}`)}
+            className="px-4 py-2 bg-orange-50 text-orange-700 text-[11px] font-bold rounded-xl hover:bg-orange-100 transition-colors cursor-pointer"
+          >
             Verify Payment
-          </span>
+          </button>
         );
       case "Paid":
         return (
-          <span className="px-4 py-2 bg-green-50 text-green-700 text-[11px] font-bold rounded-xl">
+          <button
+            onClick={() => navigate(`/app/manage-tasks?task=${task.id}`)}
+            className="px-4 py-2 bg-green-50 text-green-700 text-[11px] font-bold rounded-xl hover:bg-green-100 transition-colors cursor-pointer"
+          >
             Assign Agent
-          </span>
+          </button>
         );
       case "In Progress":
         return (
           <button
-            onClick={() => showToast(`Monitoring live progress for #${task.id.slice(0, 8).toUpperCase()}`)}
-            className="px-4 py-2 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-xl hover:bg-blue-100"
+            onClick={() => navigate(`/app/manage-tasks?task=${task.id}`)}
+            className="px-4 py-2 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-xl hover:bg-blue-100 transition-colors cursor-pointer"
           >
             Monitor
           </button>
         );
       case "Awaiting Report":
         return (
-          <span className="px-4 py-2 bg-cyan-50 text-cyan-700 text-[11px] font-bold rounded-xl">
+          <button
+            onClick={() => navigate(`/app/manage-tasks?task=${task.id}`)}
+            className="px-4 py-2 bg-cyan-50 text-cyan-700 text-[11px] font-bold rounded-xl hover:bg-cyan-100 transition-colors cursor-pointer"
+          >
             Review Report
-          </span>
+          </button>
         );
       default:
         return (
-          <span className="px-4 py-2 bg-gray-50 text-gray-500 text-[11px] font-bold rounded-xl">
+          <button
+            onClick={() => navigate(`/app/manage-tasks?task=${task.id}`)}
+            className="px-4 py-2 bg-gray-50 text-gray-500 text-[11px] font-bold rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
+          >
             {task.status}
-          </span>
+          </button>
         );
     }
   };
@@ -334,7 +351,7 @@ const AdminDashboard: React.FC = () => {
           label="Active Agents"
           value={activeAgents}
           icon="&#128100;"
-          trend="Available now"
+          trend="Total registered"
         />
         <AdminStatsCard
           label="Total Tasks"
@@ -464,10 +481,14 @@ const AdminDashboard: React.FC = () => {
               <option value="">All Status</option>
               <option value="Submitted">Submitted</option>
               <option value="Pending Invoice">Pending Invoice</option>
+              <option value="Invoiced">Invoiced</option>
               <option value="Payment Pending">Payment Pending</option>
               <option value="Paid">Paid</option>
+              <option value="Assigned">Assigned</option>
               <option value="In Progress">In Progress</option>
               <option value="Awaiting Report">Awaiting Report</option>
+              <option value="Completed">Completed</option>
+              <option value="Closed">Closed</option>
             </select>
             <select
               value={serviceFilter}

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
+import PageMeta from "../components/PageMeta";
 
 const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -35,7 +36,7 @@ const ForgotPassword: React.FC = () => {
   if (isSent) {
     return (
       <div className="bg-gray-50 min-h-screen flex items-center justify-center p-4">
-        <div className="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100 text-center">
+        <div className="bg-white p-5 sm:p-8 md:p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100 text-center">
           <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">
             &#x2709;
           </div>
@@ -60,7 +61,8 @@ const ForgotPassword: React.FC = () => {
 
   return (
     <div className="bg-gray-50 min-h-screen flex items-center justify-center p-4">
-      <div className="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100">
+      <PageMeta title="Forgot Password" noindex />
+      <div className="bg-white p-5 sm:p-8 md:p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-[#2E3192] mb-2">
             Forgot Password?

@@ -21,6 +21,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotifItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -54,6 +55,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
         .from("notifications")
         .select("id, title, description, type, is_read, created_at")
         .or(roleFilter)
+        .gte("created_at", user.created_at)
         .order("created_at", { ascending: false });
 
       const { data: personalData } = await supabaseAdmin
@@ -95,6 +97,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
         .from("notifications")
         .select("id, title, description, type, is_read, created_at")
         .or(roleFilter)
+        .gte("created_at", user.created_at)
         .order("created_at", { ascending: false });
 
       allItems = (data || []).map((n: any) => ({
@@ -168,26 +171,27 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
 
   const getNotifClickPath = (notif: NotifItem): string => {
     const t = notif.type;
+    const taskParam = notif.task_id ? `?task=${notif.task_id}` : "";
     switch (userRole) {
       case UserRole.CLIENT:
         if (t === "invoice") return "/app/invoices";
         if (t === "payment") return "/app/invoices";
         if (t === "report") return "/app/reports";
-        return "/app/tasks"; // task_update, assignment, etc.
+        return `/app/tasks${taskParam}`;
       case UserRole.ADMIN:
       case UserRole.SUPER_ADMIN:
         if (t === "invoice") return "/app/invoices-admin";
         if (t === "payment") return "/app/payments";
         if (t === "report") return "/app/manage-tasks";
-        return "/app/manage-tasks"; // task_update, etc.
+        return `/app/manage-tasks${taskParam}`;
       case UserRole.MANAGER:
         if (t === "invoice") return "/app/invoices-admin";
         if (t === "payment") return "/app/payments";
         if (t === "report") return "/app/manager-reports";
         if (t === "assignment") return "/app/assignments";
-        return "/app/manage-tasks";
+        return `/app/manage-tasks${taskParam}`;
       case UserRole.AGENT:
-        return "/app/agent-tasks"; // all types go to agent tasks
+        return `/app/agent-tasks${taskParam}`;
       default:
         return "/app";
     }
@@ -264,11 +268,14 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
                     !n.is_read ? "bg-blue-50/30 border-l-2 border-l-[#2E3192]" : ""
                   }`}
                 >
-                  <p className={`text-xs ${!n.is_read ? "font-bold" : "font-medium"} text-gray-800 truncate`}>
+                  <p className={`text-xs ${!n.is_read ? "font-bold" : "font-medium"} text-gray-800`}>
                     {n.title}
                   </p>
                   {n.description && (
-                    <p className="text-[10px] text-gray-500 truncate mt-0.5">
+                    <p
+                      className={`text-[10px] text-gray-500 mt-0.5 cursor-pointer ${expandedId === n.id ? "" : "line-clamp-2"}`}
+                      onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === n.id ? null : n.id); }}
+                    >
                       {n.description}
                     </p>
                   )}

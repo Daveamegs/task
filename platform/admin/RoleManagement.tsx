@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabaseAdmin } from "../../lib/supabase";
 import Toast from "../components/Toast";
 
 interface Permission {
@@ -15,7 +15,7 @@ const defaultPermissions: Permission[] = [
   { name: "Create Users", superAdmin: true, admin: true, manager: false, agent: false, client: false },
   { name: "Assign Roles", superAdmin: true, admin: true, manager: false, agent: false, client: false },
   { name: "Create Task", superAdmin: false, admin: false, manager: false, agent: false, client: true },
-  { name: "Approve Customer Request", superAdmin: true, admin: true, manager: true, agent: false, client: false },
+  { name: "Approve Client Request", superAdmin: true, admin: true, manager: true, agent: false, client: false },
   { name: "Generate Invoice", superAdmin: true, admin: true, manager: true, agent: false, client: false },
   { name: "Confirm Payment", superAdmin: true, admin: true, manager: true, agent: false, client: false },
   { name: "Assign Agent", superAdmin: true, admin: true, manager: true, agent: false, client: false },
@@ -46,7 +46,7 @@ const RoleManagement: React.FC = () => {
   // Load dynamic role counts
   useEffect(() => {
     const loadCounts = async () => {
-      const { data } = await supabase
+      const { data } = await supabaseAdmin
         .from("profiles")
         .select("role");
 
@@ -64,7 +64,7 @@ const RoleManagement: React.FC = () => {
   }, []);
 
   const loadPermissions = async () => {
-    const { data } = await supabase
+    const { data } = await supabaseAdmin
       .from("role_permissions")
       .select("capability, role_name, granted");
 
@@ -108,7 +108,7 @@ const RoleManagement: React.FC = () => {
       });
     });
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("role_permissions")
       .upsert(rows, { onConflict: "capability,role_name" });
 

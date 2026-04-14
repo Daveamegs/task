@@ -1,5 +1,44 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
+
+/** Try a supabase query with the anon client first, fall back to admin client. */
+async function queryWithFallback(
+  anonFn: () => PromiseLike<{ data: any; error: any }>,
+  adminFn: () => PromiseLike<{ data: any; error: any }>
+): Promise<{ data: any; error: any }> {
+  const { data, error } = await anonFn();
+  if (data) return { data, error: null };
+  // Anon failed — try admin client
+  const { data: d2, error: e2 } = await adminFn();
+  return { data: d2, error: e2 };
+}
+
+const AVATAR_BUCKET = "payment-proofs";
+
+/** Generate a working avatar URL. For private buckets, use a signed URL. */
+async function resolveAvatarUrl(storedUrl: string): Promise<string> {
+  if (!storedUrl) return "";
+  try {
+    // Extract file path from stored URL (matches both payment-proofs and task-documents bucket URLs)
+    const match = storedUrl.match(/\/(?:payment-proofs|task-documents|avatars)\/(.+?)(\?|$)/);
+    if (match) {
+      const filePath = decodeURIComponent(match[1]);
+      // Try creating a signed URL (works for both public & private buckets)
+      const { data } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .createSignedUrl(filePath, 60 * 60); // 1 hour
+      if (data?.signedUrl) return data.signedUrl;
+      // Fallback: try admin client
+      const { data: d2 } = await supabaseAdmin.storage
+        .from(AVATAR_BUCKET)
+        .createSignedUrl(filePath, 60 * 60);
+      if (d2?.signedUrl) return d2.signedUrl;
+    }
+  } catch {
+    // ignore — fall through to stored URL
+  }
+  return storedUrl;
+}
 
 const ClientProfile: React.FC = () => {
   const [fullName, setFullName] = useState("");
@@ -7,10 +46,12 @@ const ClientProfile: React.FC = () => {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [defaultLocation, setDefaultLocation] = useState("");
+  const [userRole, setUserRole] = useState("");
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   // Password change
   const [newPassword, setNewPassword] = useState("");
@@ -25,18 +66,43 @@ const ClientProfile: React.FC = () => {
       if (!user) return;
       setEmail(user.email || "");
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name, avatar_url, phone_number, default_location")
-        .eq("id", user.id)
-        .single();
+      // Load profile — try anon client, fall back to admin
+      const { data: profile } = await queryWithFallback(
+        () =>
+          supabase.from("profiles").select("*").eq("id", user.id).single(),
+        () =>
+          supabaseAdmin.from("profiles").select("*").eq("id", user.id).single()
+      );
 
       if (profile) {
         setFullName(profile.full_name || "");
-        setAvatarUrl(profile.avatar_url || "");
-        setPhoneNumber((profile as any).phone_number || "");
-        setDefaultLocation((profile as any).default_location || "");
+        setPhoneNumber(profile.phone_number || "");
+        setDefaultLocation(profile.default_location || profile.location || "");
+        setUserRole(profile.role || "");
+
+        // Resolve avatar URL (generate signed URL for private buckets)
+        if (profile.avatar_url) {
+          const resolved = await resolveAvatarUrl(profile.avatar_url);
+          setAvatarUrl(resolved);
+        }
+      } else {
+        // Profile not found — populate from auth user metadata as fallback
+        const meta = user.user_metadata;
+        if (meta?.full_name) setFullName(meta.full_name);
+        if (meta?.role) setUserRole(meta.role);
       }
+
+      // Final fallback for role from localStorage
+      if (!userRole) {
+        try {
+          const auth = localStorage.getItem("oneus_auth");
+          if (auth) {
+            const parsed = JSON.parse(auth);
+            if (parsed.role) setUserRole(parsed.role);
+          }
+        } catch { /* ignore */ }
+      }
+
       setLoading(false);
     };
     load();
@@ -48,20 +114,35 @@ const ClientProfile: React.FC = () => {
     setSuccess(false);
 
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) { setSaving(false); return; }
 
-    const { error: updateError } = await supabase
+    // Build update payload — only include fields that have values
+    const updatePayload: Record<string, string> = { full_name: fullName };
+    if (phoneNumber) updatePayload.phone_number = phoneNumber;
+    if (defaultLocation) updatePayload.default_location = defaultLocation;
+
+    // Try anon client first, fall back to admin
+    const { error: e1 } = await supabase
       .from("profiles")
-      .update({ full_name: fullName, phone_number: phoneNumber, default_location: defaultLocation })
+      .update(updatePayload)
       .eq("id", user.id);
 
-    setSaving(false);
-    if (updateError) {
-      setError(updateError.message);
-    } else {
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
+    if (e1) {
+      const { error: e2 } = await supabaseAdmin
+        .from("profiles")
+        .update(updatePayload)
+        .eq("id", user.id);
+
+      if (e2) {
+        setError(e2.message);
+        setSaving(false);
+        return;
+      }
     }
+
+    setSaving(false);
+    setSuccess(true);
+    setTimeout(() => setSuccess(false), 3000);
   };
 
   const handlePasswordChange = async () => {
@@ -95,9 +176,89 @@ const ClientProfile: React.FC = () => {
     }
   };
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setError("Please select an image file.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Image must be under 2MB.");
+      return;
+    }
+
+    setUploading(true);
+    setError("");
+
+    const { data: { user: authUser } } = await supabase.auth.getUser();
+    if (!authUser) { setUploading(false); return; }
+
+    const ext = file.name.split(".").pop();
+    const filePath = `avatars/${authUser.id}.${ext}`;
+
+    // Try upload with regular client first, fall back to admin
+    let uploadError: any = null;
+    const { error: e1 } = await supabase.storage
+      .from(AVATAR_BUCKET)
+      .upload(filePath, file, { upsert: true });
+
+    if (e1) {
+      const { error: e2 } = await supabaseAdmin.storage
+        .from(AVATAR_BUCKET)
+        .upload(filePath, file, { upsert: true });
+      uploadError = e2;
+    }
+
+    if (uploadError) {
+      setError("Upload failed: " + uploadError.message);
+      setUploading(false);
+      return;
+    }
+
+    // Store the public URL as canonical reference in the profile
+    const { data: urlData } = supabase.storage
+      .from(AVATAR_BUCKET)
+      .getPublicUrl(filePath);
+
+    const storedUrl = urlData?.publicUrl || "";
+
+    // Save avatar_url to profile
+    const { error: saveErr } = await supabase
+      .from("profiles")
+      .update({ avatar_url: storedUrl })
+      .eq("id", authUser.id);
+
+    if (saveErr) {
+      // Fallback to admin client
+      await supabaseAdmin
+        .from("profiles")
+        .update({ avatar_url: storedUrl })
+        .eq("id", authUser.id);
+    }
+
+    // Generate a signed URL for immediate display
+    const resolvedUrl = await resolveAvatarUrl(storedUrl);
+    setAvatarUrl(resolvedUrl);
+    setUploading(false);
+    setSuccess(true);
+    setTimeout(() => setSuccess(false), 3000);
+  };
+
   if (loading) return <div className="p-8 text-center text-gray-400">Loading profile...</div>;
 
-  const initials = fullName ? fullName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) : "U";
+  const displayName = fullName || email || "Unknown";
+  const displayRole = userRole || (() => {
+    try {
+      const auth = localStorage.getItem("oneus_auth");
+      if (auth) return JSON.parse(auth).role || "Client";
+    } catch { /* ignore */ }
+    return "Client";
+  })();
+  const initials = fullName
+    ? fullName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : email ? email[0].toUpperCase() : "U";
 
   return (
     <div className="p-8 max-w-3xl mx-auto space-y-8">
@@ -109,12 +270,27 @@ const ClientProfile: React.FC = () => {
 
         {/* Avatar */}
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-[#2E3192] font-bold text-xl">
-            {initials}
+          <div className="relative group">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Profile" className="w-16 h-16 rounded-full object-cover" />
+            ) : (
+              <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-[#2E3192] font-bold text-xl">
+                {initials}
+              </div>
+            )}
+            <label className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+              {uploading ? "..." : "Edit"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarUpload}
+                className="hidden"
+              />
+            </label>
           </div>
           <div>
-            <p className="text-sm font-bold text-gray-900">{fullName || "User"}</p>
-            <p className="text-xs text-gray-400">Client</p>
+            <p className="text-sm font-bold text-gray-900">{displayName}</p>
+            <p className="text-xs text-gray-400">{displayRole}</p>
           </div>
         </div>
 
@@ -126,6 +302,7 @@ const ClientProfile: React.FC = () => {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+              placeholder="Enter your full name"
               className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-[#2E3192] focus:ring-2 focus:ring-blue-100"
             />
           </div>

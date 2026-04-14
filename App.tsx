@@ -9,11 +9,14 @@ import HowItWorks from "./marketing/pages/HowItWorks";
 import About from "./marketing/pages/About";
 import Contact from "./marketing/pages/Contact";
 import Pricing from "./marketing/pages/Pricing";
+import Terms from "./marketing/pages/Terms";
+import Privacy from "./marketing/pages/Privacy";
 
 import PlatformLayout from "./platform/PlatformLayout";
 import Login from "./platform/auth/Login";
 import Register from "./platform/auth/Register";
 import ForgotPassword from "./platform/auth/ForgotPassword";
+import ResetPassword from "./platform/auth/ResetPassword";
 
 import ClientDashboard from "./platform/dashboards/ClientDashboard";
 import AdminDashboard from "./platform/dashboards/AdminDashboard";
@@ -33,6 +36,7 @@ import Settings from "./platform/admin/Settings";
 import AdminNotifications from "./platform/admin/AdminNotifications";
 import ServiceTypes from "./platform/admin/ServiceTypes";
 import TargetStates from "./platform/admin/TargetStates";
+import SupportTickets from "./platform/admin/SupportTickets";
 
 import ClientTasks from "./platform/client/ClientTasks";
 import ClientInvoices from "./platform/client/ClientInvoices";
@@ -49,6 +53,9 @@ import ManagerNotifications from "./platform/manager/ManagerNotifications";
 import ManagerReports from "./platform/manager/ManagerReports";
 import ManagerApprovals from "./platform/manager/ManagerApprovals";
 
+import NotFound from "./platform/components/NotFound";
+import Gone from "./platform/components/Gone";
+import HelpSupport from "./platform/components/HelpSupport";
 import { UserRole } from "./types";
 
 const App: React.FC = () => {
@@ -61,31 +68,59 @@ const App: React.FC = () => {
   const handleLogoutSilent = useCallback(() => {
     setUser(null);
     localStorage.removeItem("oneus_auth");
+    localStorage.removeItem("oneus_remember_me");
     supabase.auth.signOut().catch(() => {});
   }, []);
 
-  // Reset idle timer on user activity
+  // Reset idle timer on user activity (skip if Remember Me is active)
   const resetIdleTimer = useCallback(() => {
+    const rememberMe = localStorage.getItem("oneus_remember_me") === "true";
+    if (rememberMe) return; // Don't auto-logout when Remember Me is checked
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => {
       handleLogoutSilent();
     }, IDLE_TIMEOUT);
   }, [handleLogoutSilent]);
 
-  // Restore login from localStorage and validate Supabase session
+  // Restore login from localStorage and re-validate role from DB
   useEffect(() => {
     const savedUser = localStorage.getItem("oneus_auth");
     if (!savedUser) {
       setSessionChecked(true);
       return;
     }
-    // Validate Supabase session before restoring user state
-    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
+    // getSession() handles local token refresh before hitting the API,
+    // so it recovers sessions that expired while the tab was idle.
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      const authUser = session?.user;
       if (authUser) {
-        setUser(JSON.parse(savedUser));
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", authUser.id)
+          .single();
+
+        if (profile) {
+          // Normalize legacy "Customer" role to "Client"
+          const role = profile.role === "Customer" ? "Client" : profile.role;
+          const validRoles = Object.values(UserRole) as string[];
+          if (validRoles.includes(role)) {
+            const restored = { id: authUser.id, role: role as UserRole };
+            setUser(restored);
+            localStorage.setItem("oneus_auth", JSON.stringify(restored));
+          } else {
+            // Invalid role — clear session
+            localStorage.removeItem("oneus_auth");
+            localStorage.removeItem("oneus_remember_me");
+          }
+        } else {
+          localStorage.removeItem("oneus_auth");
+          localStorage.removeItem("oneus_remember_me");
+        }
       } else {
-        // Session expired — clear stale localStorage and redirect to login
+        // Session expired — clear stale localStorage
         localStorage.removeItem("oneus_auth");
+        localStorage.removeItem("oneus_remember_me");
       }
       setSessionChecked(true);
     });
@@ -93,15 +128,30 @@ const App: React.FC = () => {
 
   // Listen for Supabase auth state changes (session expiry, token refresh failures)
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
-        if (event === "SIGNED_OUT") {
-          handleLogoutSilent();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event) => {
+      if (event === "SIGNED_OUT") {
+        // If "Remember Me" is active, try to recover the session before giving up
+        const rememberMe = localStorage.getItem("oneus_remember_me") === "true";
+        if (rememberMe) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) return; // Session recovered — don't log out
         }
+        handleLogoutSilent();
       }
     });
     return () => subscription.unsubscribe();
   }, [handleLogoutSilent]);
+
+  // Refresh Supabase session when tab becomes visible after idle
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && user) {
+        supabase.auth.getSession();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [user]);
 
   // Idle timeout - track user activity
   useEffect(() => {
@@ -124,6 +174,7 @@ const App: React.FC = () => {
   const handleLogout = () => {
     setUser(null);
     localStorage.removeItem("oneus_auth");
+    localStorage.removeItem("oneus_remember_me");
     supabase.auth.signOut().catch(() => {});
   };
 
@@ -150,6 +201,8 @@ const App: React.FC = () => {
           <Route path="pricing" element={<Pricing />} />
           <Route path="about" element={<About />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="terms" element={<Terms />} />
+          <Route path="privacy" element={<Privacy />} />
         </Route>
 
         {/* ========== AUTH ========== */}
@@ -160,8 +213,12 @@ const App: React.FC = () => {
         {/* Legacy redirects */}
         <Route path="/portal-selection" element={<Navigate to="/login" replace />} />
         <Route path="/login/:portal" element={<Navigate to="/login" replace />} />
+        {/* Isolated internal login routes — not linked from public pages */}
+        <Route path="/admin/login" element={<Login onLogin={handleLogin} portalType="admin" />} />
+        <Route path="/manager/login" element={<Login onLogin={handleLogin} portalType="manager" />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         {/* ========== APP ========== */}
         <Route
@@ -204,10 +261,12 @@ const App: React.FC = () => {
           <Route path="assignments" element={<ManagerAssignments />} />
           <Route path="manager-notifications" element={<ManagerNotifications />} />
           <Route path="manager-reports" element={<ManagerReports />} />
+          <Route path="manager-profile" element={<ClientProfile />} />
 
           {/* ========== AGENT ROUTES ========== */}
           <Route path="agent-tasks" element={<AgentTasks />} />
           <Route path="agent-notifications" element={<AgentNotifications />} />
+          <Route path="agent-profile" element={<ClientProfile />} />
 
           {/* ========== ADMIN ROUTES ========== */}
           <Route path="manage-tasks" element={<ManageTasks />} />
@@ -223,7 +282,16 @@ const App: React.FC = () => {
           <Route path="notifications-admin" element={<AdminNotifications />} />
           <Route path="service-types" element={<ServiceTypes />} />
           <Route path="target-states" element={<TargetStates />} />
+          <Route path="support-tickets" element={<SupportTickets />} />
+          <Route path="admin-profile" element={<ClientProfile />} />
+
+          {/* ========== SHARED ROUTES (all roles) ========== */}
+          <Route path="help" element={<HelpSupport />} />
         </Route>
+        {/* ========== 410 GONE (legacy/spam paths redirected here) ========== */}
+        <Route path="/gone" element={<Gone />} />
+        {/* ========== CATCH-ALL 404 ========== */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

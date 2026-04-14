@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
 import AgentTaskDetail from "./AgentTaskDetail";
@@ -23,6 +24,11 @@ interface AgentTask {
 }
 
 const statusColors: Record<string, { bg: string; text: string }> = {
+  Submitted: { bg: "bg-sky-100", text: "text-sky-700" },
+  "Pending Invoice": { bg: "bg-amber-100", text: "text-amber-700" },
+  Invoiced: { bg: "bg-indigo-100", text: "text-indigo-700" },
+  "Payment Pending": { bg: "bg-yellow-100", text: "text-yellow-700" },
+  Paid: { bg: "bg-emerald-100", text: "text-emerald-700" },
   Assigned: { bg: "bg-purple-100", text: "text-purple-700" },
   "In Progress": { bg: "bg-blue-100", text: "text-blue-700" },
   "Awaiting Report": { bg: "bg-orange-100", text: "text-orange-700" },
@@ -31,7 +37,12 @@ const statusColors: Record<string, { bg: string; text: string }> = {
 };
 
 const progressMap: Record<string, number> = {
-  Assigned: 10,
+  Submitted: 5,
+  "Pending Invoice": 10,
+  Invoiced: 15,
+  "Payment Pending": 20,
+  Paid: 25,
+  Assigned: 30,
   "In Progress": 50,
   "Awaiting Report": 80,
   Completed: 100,
@@ -39,6 +50,7 @@ const progressMap: Record<string, number> = {
 };
 
 const AgentTasks: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState<AgentTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -77,6 +89,14 @@ const AgentTasks: React.FC = () => {
   };
 
   useEffect(() => { loadTasks(); }, []);
+
+  // Auto-open task from notification ?task= param
+  useEffect(() => {
+    const taskId = searchParams.get("task");
+    if (taskId && !selectedTaskId) {
+      setSelectedTaskId(taskId);
+    }
+  }, [searchParams]);
 
   const filtered = tasks.filter((t) => {
     if (!t.tasks) return false;
@@ -133,11 +153,16 @@ const AgentTasks: React.FC = () => {
           className="px-4 py-2 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 focus:outline-none cursor-pointer"
         >
           <option value="All">All Tasks ({tasks.length})</option>
+          <option value="Submitted">Submitted ({statusCounts["Submitted"] || 0})</option>
+          <option value="Pending Invoice">Pending Invoice ({statusCounts["Pending Invoice"] || 0})</option>
+          <option value="Invoiced">Invoiced ({statusCounts["Invoiced"] || 0})</option>
+          <option value="Payment Pending">Payment Pending ({statusCounts["Payment Pending"] || 0})</option>
+          <option value="Paid">Paid ({statusCounts["Paid"] || 0})</option>
           <option value="Assigned">Assigned ({statusCounts["Assigned"] || 0})</option>
           <option value="In Progress">In Progress ({statusCounts["In Progress"] || 0})</option>
           <option value="Awaiting Report">Awaiting Report ({statusCounts["Awaiting Report"] || 0})</option>
           <option value="Completed">Completed ({statusCounts["Completed"] || 0})</option>
-          <option value="Cancelled">Cancelled ({statusCounts["Cancelled"] || 0})</option>
+          <option value="Closed">Closed ({statusCounts["Closed"] || 0})</option>
         </select>
       </div>
 

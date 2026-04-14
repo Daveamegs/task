@@ -1,15 +1,44 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import PageMeta from "../components/PageMeta";
 import { supabase } from "../../lib/supabase";
+import { UserRole } from "../../types";
 
-const Login: React.FC<{ onLogin: (role: string, userId?: string) => void }> = ({ onLogin }) => {
+const VALID_ROLES = new Set<string>(Object.values(UserRole));
+
+interface LoginProps {
+  onLogin: (role: UserRole, userId?: string) => void;
+  portalType?: "admin" | "manager";
+}
+
+const portalConfig = {
+  admin: {
+    title: "Admin Portal",
+    subtitle: "Internal administration access",
+    badge: "Admin Access",
+    allowedRoles: new Set([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+    denyMessage: "This portal is restricted to administrators.",
+  },
+  manager: {
+    title: "Manager Portal",
+    subtitle: "Internal management access",
+    badge: "Manager Access",
+    allowedRoles: new Set([UserRole.MANAGER]),
+    denyMessage: "This portal is restricted to managers.",
+  },
+};
+
+const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
 
   const handleLogin = async () => {
+    if (isLoading) return;
+
     if (!email || !password) {
       setError("Please fill in all fields.");
       return;
@@ -41,13 +70,40 @@ const Login: React.FC<{ onLogin: (role: string, userId?: string) => void }> = ({
       return;
     }
 
-    onLogin(profile.role, data.user.id);
+    if (rememberMe) {
+      localStorage.setItem("oneus_remember_me", "true");
+    } else {
+      localStorage.removeItem("oneus_remember_me");
+    }
+
+    // Normalize legacy "Customer" role to "Client"
+    const normalizedRole = profile.role === "Customer" ? "Client" : profile.role;
+
+    // Validate role against known UserRole values
+    if (!VALID_ROLES.has(normalizedRole)) {
+      setError("Invalid account role. Contact admin.");
+      setIsLoading(false);
+      return;
+    }
+
+    // Enforce portal-specific role restrictions (admin/manager isolated routes)
+    const portal = portalType ? portalConfig[portalType] : null;
+    if (portal && !portal.allowedRoles.has(normalizedRole as UserRole)) {
+      setError(portal.denyMessage);
+      setIsLoading(false);
+      return;
+    }
+
+    onLogin(normalizedRole as UserRole, data.user.id);
     navigate("/app");
   };
 
+  const portal = portalType ? portalConfig[portalType] : null;
+
   return (
     <div className="bg-gray-50 min-h-screen flex items-center justify-center p-4">
-      <div className="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100">
+      <PageMeta title={portal ? portal.title : "Login"} noindex />
+      <div className="bg-white p-5 sm:p-8 md:p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100">
         <div className="text-center mb-8">
           <img
             src="/oneus-logo.png"
@@ -55,11 +111,17 @@ const Login: React.FC<{ onLogin: (role: string, userId?: string) => void }> = ({
             alt="OneUs Logo"
           />
           <h2 className="text-3xl font-bold text-[#2E3192] mb-2">
-            Welcome Back
+            {portal ? portal.title : "Welcome Back"}
           </h2>
           <p className="text-gray-500 text-sm">
-            Sign in to your OneUs account
+            {portal ? portal.subtitle : "Sign in to your OneUs account"}
           </p>
+          {portal && (
+            <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 rounded-full">
+              <span className="w-2 h-2 bg-[#2E3192] rounded-full"></span>
+              <span className="text-xs font-medium text-[#2E3192]">{portal.badge}</span>
+            </div>
+          )}
         </div>
 
         <form
@@ -99,6 +161,8 @@ const Login: React.FC<{ onLogin: (role: string, userId?: string) => void }> = ({
             <label className="flex items-center space-x-2 cursor-pointer">
               <input
                 type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
                 className="rounded border-gray-300 text-[#2E3192] focus:ring-[#2E3192]"
               />
               <span className="text-gray-600">Remember me</span>
@@ -124,23 +188,51 @@ const Login: React.FC<{ onLogin: (role: string, userId?: string) => void }> = ({
           </button>
         </form>
 
-        <p className="text-center mt-6 text-sm text-gray-500">
-          Don't have an account?{" "}
-          <Link
-            to="/register"
-            className="text-[#2E3192] font-bold hover:underline"
-          >
-            Register
-          </Link>
-        </p>
+        {/* Client/Agent onboarding — only on public login, hidden on portal pages */}
+        {!portalType && (
+          <div className="mt-6 space-y-3">
+            <p className="text-center text-xs text-gray-400 uppercase font-bold tracking-wider">New to OneUs?</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                to="/register"
+                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-gray-200 hover:border-[#2E3192] hover:bg-blue-50/30 transition-all text-center"
+              >
+                <svg className="w-5 h-5 text-[#2E3192]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span className="text-xs font-bold text-gray-800">Register as Client</span>
+                <span className="text-[10px] text-gray-400">Request services</span>
+              </Link>
+              <Link
+                to="/register?role=agent"
+                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-gray-200 hover:border-green-500 hover:bg-green-50/30 transition-all text-center"
+              >
+                <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span className="text-xs font-bold text-gray-800">Become an Agent</span>
+                <span className="text-[10px] text-gray-400">Join our network</span>
+              </Link>
+            </div>
+          </div>
+        )}
 
-        <div className="mt-8 pt-6 border-t border-gray-100 text-center">
-          <Link
-            to="/"
-            className="text-xs text-gray-400 hover:text-gray-600"
-          >
-            &larr; Back to Home
-          </Link>
+        <div className="mt-6 pt-4 border-t border-gray-100 text-center">
+          {portalType ? (
+            <Link
+              to="/login"
+              className="text-xs text-gray-400 hover:text-gray-600"
+            >
+              &larr; Back to Login
+            </Link>
+          ) : (
+            <Link
+              to="/"
+              className="text-xs text-gray-400 hover:text-gray-600"
+            >
+              &larr; Back to Home
+            </Link>
+          )}
         </div>
       </div>
     </div>

@@ -143,7 +143,7 @@ BEGIN
     INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role)
     VALUES (v_id, 'client@oneusglobal.com', crypt('Client@123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', 'authenticated', 'authenticated');
     INSERT INTO public.profiles (id, email, full_name, role)
-    VALUES (v_id, 'client@oneusglobal.com', 'Demo Customer', 'Client');
+    VALUES (v_id, 'client@oneusglobal.com', 'Demo Client', 'Client');
   END IF;
 
   -- 3. AGENT USER

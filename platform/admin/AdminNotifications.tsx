@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabaseAdmin } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import BulkSelectionToolbar from "../components/BulkSelectionToolbar";
 import Pagination from "../components/Pagination";
 
@@ -39,14 +39,19 @@ const AdminNotifications: React.FC = () => {
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const loadNotifications = async () => {
     setLoading(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    const userCreatedAt = user?.created_at || new Date().toISOString();
+
     const { data, error } = await supabaseAdmin
       .from("notifications")
       .select("*")
       .or("target_role.eq.Admin,target_role.is.null")
+      .gte("created_at", userCreatedAt)
       .order("created_at", { ascending: false });
 
     if (error) console.error(error);
@@ -206,7 +211,14 @@ const AdminNotifications: React.FC = () => {
                     <p className={`text-sm ${!notif.is_read ? "font-bold text-gray-900" : "font-medium text-gray-600"}`}>
                       {notif.title}
                     </p>
-                    <p className="text-xs text-gray-500 mt-0.5">{notif.description}</p>
+                    {notif.description && (
+                      <p
+                        className={`text-xs text-gray-500 mt-0.5 cursor-pointer ${expandedId === notif.id ? "" : "line-clamp-2"}`}
+                        onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
+                      >
+                        {notif.description}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {!notif.is_read && (

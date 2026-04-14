@@ -108,10 +108,10 @@ const HowItWorks: React.FC = () => {
             36 states.
           </p>
           <Link
-            to="/login"
+            to="/register"
             className="inline-block px-10 py-4 gradient-brand text-white rounded-full font-bold hover:shadow-2xl hover:scale-105 transition-all"
           >
-            Initiate Request Now
+            Get Started Free
           </Link>
         </div>
       </section>

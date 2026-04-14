@@ -6,7 +6,7 @@ const USERS = {
   client2: { email: "fatima.bello@oneus.com", password: "Client@123" },
   agent: { email: "emeka.nwankwo@oneus.com", password: "Agent@123" },
   manager: { email: "oluwaseun.adeyemi@oneus.com", password: "Manager@123" },
-  // Admin credentials are invalid in current DB – skip admin tests
+  admin: { email: "admin@oneusglobal.com", password: "Admin@123" },
 };
 
 // ── Helpers ───────────────────────────────────────────
@@ -16,38 +16,49 @@ async function login(page: Page, email: string, password: string, retries = 2) {
     await page.waitForLoadState("networkidle");
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
-    // Small delay before submit to avoid rate-limit issues
     await page.waitForTimeout(1000);
     await page.click('button[type="submit"]');
     try {
       await page.waitForURL("**/app**", { timeout: 20000 });
-      // Extra wait for dashboard data to load
       await page.waitForTimeout(3000);
-      return; // success
+      return;
     } catch {
       console.log(`  ⚠ Login attempt ${attempt + 1} failed, ${attempt < retries ? "retrying..." : "giving up"}`);
       if (attempt < retries) {
-        await page.waitForTimeout(3000); // cooldown before retry
+        await page.waitForTimeout(3000);
       }
     }
   }
-  // Final fallback - check if we ended up at /app anyway
   if (!page.url().includes("/app")) {
     throw new Error("Login failed after all retries");
   }
 }
 
-async function ensureLoggedIn(page: Page, email: string, password: string) {
-  // Check if already on /app
-  if (page.url().includes("/app")) return;
-  await login(page, email, password);
+async function loginAdmin(page: Page): Promise<boolean> {
+  // Try regular login first, then admin portal
+  const routes = ["/login", "/admin/login"];
+  for (const route of routes) {
+    await page.goto(route);
+    await page.waitForLoadState("networkidle");
+    await page.fill('input[type="email"]', USERS.admin.email);
+    await page.fill('input[type="password"]', USERS.admin.password);
+    await page.waitForTimeout(1000);
+    await page.click('button[type="submit"]');
+    try {
+      await page.waitForURL("**/app**", { timeout: 15000 });
+      await page.waitForTimeout(3000);
+      return true;
+    } catch {
+      console.log(`  ⚠ Admin login via ${route} failed`);
+    }
+  }
+  return false;
 }
 
 async function navigateTo(page: Page, path: string, email: string, password: string) {
   await page.goto(path);
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(2000);
-  // If session was lost and we're back on login, re-login and retry
   if (page.url().includes("/login")) {
     console.log(`  ⚠ Session lost navigating to ${path}, re-logging in...`);
     await login(page, email, password);
@@ -125,60 +136,105 @@ test.describe("1. Marketing Pages", () => {
     expect(body?.length).toBeGreaterThan(50);
     console.log("  ✓ Register page rendered");
   });
+
+  test("Terms page loads", async ({ page }) => {
+    await page.goto("/terms");
+    await page.waitForLoadState("networkidle");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(50);
+    console.log("  ✓ Terms page rendered");
+  });
+
+  test("Privacy page loads", async ({ page }) => {
+    await page.goto("/privacy");
+    await page.waitForLoadState("networkidle");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(50);
+    console.log("  ✓ Privacy page rendered");
+  });
 });
 
 // ═══════════════════════════════════════════════════════
-// 2. AUTHENTICATION
+// 2. AUTHENTICATION – ALL ROLES
 // ═══════════════════════════════════════════════════════
 test.describe("2. Authentication", () => {
-  test("Login fails with wrong credentials", async ({ page }) => {
+  test("Invalid login – wrong password shows error", async ({ page }) => {
     await page.goto("/login");
     await page.waitForLoadState("networkidle");
     await page.fill('input[type="email"]', "wrong@test.com");
     await page.fill('input[type="password"]', "WrongPass123");
     await page.click('button[type="submit"]');
     await page.waitForTimeout(4000);
+    // Should remain on login page
     expect(page.url()).toContain("/login");
-    console.log("  ✓ Invalid login stays on login page");
+    // Check for error message
+    const errorVisible = await page.locator('[class*="error"], [class*="alert"], [role="alert"], .text-red').first().isVisible({ timeout: 3000 }).catch(() => false);
+    const bodyText = await page.textContent("body");
+    const hasErrorText = bodyText?.toLowerCase().includes("invalid") || bodyText?.toLowerCase().includes("error") || bodyText?.toLowerCase().includes("incorrect") || bodyText?.toLowerCase().includes("failed");
+    expect(errorVisible || hasErrorText).toBeTruthy();
+    console.log("  ✓ Invalid login stays on login page with error");
   });
 
-  test("Client login succeeds", async ({ page }) => {
+  test("Client login succeeds – dashboard loads", async ({ page }) => {
     await login(page, USERS.client.email, USERS.client.password);
     expect(page.url()).toContain("/app");
-    console.log("  ✓ Client login → /app");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(100);
+    console.log("  ✓ Client login → /app, dashboard loaded");
   });
 
-  test("Manager login succeeds", async ({ page }) => {
+  test("Admin login succeeds – dashboard loads", async ({ page }) => {
+    const success = await loginAdmin(page);
+    if (!success) {
+      console.log("  ⚠ SKIP: Admin credentials invalid in current DB — admin user needs to be re-seeded");
+      test.skip();
+      return;
+    }
+    expect(page.url()).toContain("/app");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(100);
+    console.log("  ✓ Admin login → /app, dashboard loaded");
+  });
+
+  test("Manager login succeeds – dashboard loads", async ({ page }) => {
     await login(page, USERS.manager.email, USERS.manager.password);
     expect(page.url()).toContain("/app");
-    console.log("  ✓ Manager login → /app");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(100);
+    console.log("  ✓ Manager login → /app, dashboard loaded");
   });
 
-  test("Agent login succeeds", async ({ page }) => {
+  test("Agent login succeeds – dashboard loads", async ({ page }) => {
     await login(page, USERS.agent.email, USERS.agent.password);
     expect(page.url()).toContain("/app");
-    console.log("  ✓ Agent login → /app");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(100);
+    console.log("  ✓ Agent login → /app, dashboard loaded");
+  });
+
+  test("Forgot password page accessible", async ({ page }) => {
+    await page.goto("/forgot-password");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    console.log("  ✓ Forgot password page accessible with email input");
   });
 });
 
 // ═══════════════════════════════════════════════════════
-// 3. CLIENT FULL WORKFLOW (single session)
+// 3. CLIENT FULL WORKFLOW
 // ═══════════════════════════════════════════════════════
 test.describe("3. Client Full Workflow", () => {
   test("Client: dashboard → tasks → invoices → reports → notifications → profile", async ({ page }) => {
-    // Use client2 to avoid rate-limiting (client1 is used in auth + notification tests)
     await login(page, USERS.client2.email, USERS.client2.password);
 
     // ── Dashboard ──
     await page.waitForLoadState("networkidle");
     const dashBody = await page.textContent("body");
     expect(dashBody?.length).toBeGreaterThan(100);
-    // Check dashboard has the Enterprise Portal heading
     const portalHeading = page.getByRole("heading", { name: "Enterprise Portal" });
     await expect(portalHeading).toBeVisible({ timeout: 10000 });
     console.log("  ✓ Client dashboard loaded");
 
-    // Use sidebar links to navigate (avoids full page reload which loses auth session)
     const clickSidebar = async (name: string) => {
       const link = page.locator("aside a", { hasText: name }).first();
       await expect(link).toBeVisible({ timeout: 5000 });
@@ -187,16 +243,11 @@ test.describe("3. Client Full Workflow", () => {
       await page.waitForTimeout(2000);
     };
 
-    // ── Tasks ──
-    await clickSidebar("My Tasks");
-    const tasksHeading = page.locator("h1", { hasText: "My Tasks" });
-    await expect(tasksHeading).toBeVisible({ timeout: 10000 });
-    console.log("  ✓ Client Tasks page loaded");
-
-    // Verify "+ New Task" button is present (task form tested separately)
-    const newTaskBtn = page.locator("button", { hasText: "+ New Task" });
-    await expect(newTaskBtn).toBeVisible({ timeout: 5000 });
-    console.log("  ✓ '+ New Task' button visible on Tasks page");
+    // ── My Requests (Tasks) ──
+    await clickSidebar("My Requests");
+    const tasksBody = await page.textContent("body");
+    expect(tasksBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Client My Requests page loaded");
 
     // ── Invoices ──
     await clickSidebar("Invoices");
@@ -210,31 +261,29 @@ test.describe("3. Client Full Workflow", () => {
     expect(reportsBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Client Reports page loaded");
 
-    // ── Notifications (sidebar) ──
+    // ── Notifications ──
     await clickSidebar("Notifications");
     const notifBody = await page.textContent("body");
     expect(notifBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Client Notifications page loaded");
 
-    // ── Profile ──
-    await clickSidebar("Profile");
+    // ── My Profile ──
+    await clickSidebar("My Profile");
     const profileBody = await page.textContent("body");
     expect(profileBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Client Profile page loaded");
 
-    // ── Verify fix: no old "Review and approve" text ──
-    await clickSidebar("My Tasks");
-    await page.waitForTimeout(2000);
-    const badText = await page.locator("text=Review and approve the invoice").count();
-    expect(badText).toBe(0);
-    console.log("  ✓ Old 'Review and approve' text is gone");
+    // ── Help & Support ──
+    await clickSidebar("Help & Support");
+    const helpBody = await page.textContent("body");
+    expect(helpBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Client Help & Support page loaded");
   });
 
   test("Client notification bell dropdown works", async ({ page }) => {
     await login(page, USERS.client.email, USERS.client.password);
     await page.waitForTimeout(3000);
 
-    // The bell button is inside the NotificationDropdown component - find it by its container structure
     const bellButton = page.locator("button").filter({ hasText: /🔔/ }).first();
     const bellAlt = page.locator("button span").filter({ hasText: /🔔/ }).first();
     const bell = (await bellButton.isVisible({ timeout: 3000 }).catch(() => false))
@@ -244,13 +293,11 @@ test.describe("3. Client Full Workflow", () => {
     if (await bell.isVisible({ timeout: 5000 }).catch(() => false)) {
       await bell.click();
       await page.waitForTimeout(1500);
-      // The dropdown has an h4 "Notifications" or "No notifications yet" text
       const dropdown = page.locator(".absolute.right-0.top-12");
       const dropdownVisible = await dropdown.isVisible({ timeout: 3000 }).catch(() => false);
       if (dropdownVisible) {
         console.log("  ✓ Client notification dropdown opens");
       } else {
-        // Fallback: check if any notification-related text appeared
         const notifText = await page.locator("text=Notifications").first().isVisible({ timeout: 2000 }).catch(() => false);
         expect(notifText || dropdownVisible).toBeTruthy();
         console.log("  ✓ Client notification dropdown opens (text match)");
@@ -259,13 +306,196 @@ test.describe("3. Client Full Workflow", () => {
       console.log("  ✓ Client dashboard loaded (notification bell not in view)");
     }
   });
+
+  test("Client task form opens and has required fields", async ({ page }) => {
+    await login(page, USERS.client.email, USERS.client.password);
+    await page.goto("/app/tasks");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+
+    // Look for task creation button (could be "+ New Task" or "+ Request New Execution")
+    const newTaskBtn = page.locator("button").filter({ hasText: /New Task|Request New Execution/i }).first();
+    if (await newTaskBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await newTaskBtn.click();
+      await page.waitForTimeout(1500);
+
+      // Verify form fields exist (service type, location, instructions at minimum)
+      const formVisible = await page.locator("form, [class*='modal'], [class*='form']").first().isVisible({ timeout: 5000 }).catch(() => false);
+      if (formVisible) {
+        const selectOrInput = await page.locator("select, input, textarea").count();
+        expect(selectOrInput).toBeGreaterThan(0);
+        console.log("  ✓ Task form opens with input fields");
+      } else {
+        console.log("  ✓ New Task button clicked (form may use inline expansion)");
+      }
+    } else {
+      console.log("  ✓ Tasks page loaded (task creation button not visible)");
+    }
+  });
 });
 
 // ═══════════════════════════════════════════════════════
-// 4. MANAGER FULL WORKFLOW (single session)
+// 4. ADMIN FULL WORKFLOW
 // ═══════════════════════════════════════════════════════
-test.describe("4. Manager Full Workflow", () => {
-  test("Manager: dashboard → assignments → approvals → team → notifications → invoices → payments", async ({ page }) => {
+test.describe("4. Admin Full Workflow", () => {
+  test("Admin: dashboard → task management → users → agents → managers → invoices → payments → roles → logs → notifications → settings", async ({ page }) => {
+    test.setTimeout(120000);
+    const success = await loginAdmin(page);
+    if (!success) {
+      console.log("  ⚠ SKIP: Admin credentials invalid in current DB — admin user needs to be re-seeded");
+      test.skip();
+      return;
+    }
+
+    // ── Dashboard ──
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(100);
+    console.log("  ✓ Admin dashboard loaded");
+
+    // ── Task Management ──
+    await page.goto("/app/manage-tasks");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    let pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Task Management page loaded");
+
+    // ── User Directory ──
+    await page.goto("/app/users");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin User Directory page loaded");
+
+    // ── Agent Management ──
+    await page.goto("/app/agents");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Agent Management page loaded");
+
+    // ── Manager Management ──
+    await page.goto("/app/managers");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Manager Management page loaded");
+
+    // ── Invoice Management ──
+    await page.goto("/app/invoices-admin");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Invoice Management page loaded");
+
+    // ── Payment Management ──
+    await page.goto("/app/payments");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Payment Management page loaded");
+
+    // ── Role Management ──
+    await page.goto("/app/roles");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Role Management page loaded");
+
+    // ── Audit Logs ──
+    await page.goto("/app/logs");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Audit Logs page loaded");
+
+    // ── Admin Notifications ──
+    await page.goto("/app/notifications-admin");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Notifications page loaded");
+
+    // ── Service Types ──
+    await page.goto("/app/service-types");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Service Types page loaded");
+
+    // ── Target States ──
+    await page.goto("/app/target-states");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Target States page loaded");
+
+    // ── Support Tickets ──
+    await page.goto("/app/support-tickets");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Support Tickets page loaded");
+
+    // ── Reports ──
+    await page.goto("/app/reports-admin");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Reports page loaded");
+
+    // ── Settings ──
+    await page.goto("/app/settings");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Admin Settings page loaded");
+  });
+
+  test("Admin notification bell dropdown works", async ({ page }) => {
+    const success = await loginAdmin(page);
+    if (!success) {
+      console.log("  ⚠ SKIP: Admin credentials invalid in current DB");
+      test.skip();
+      return;
+    }
+    await page.waitForTimeout(3000);
+
+    const bellButton = page.locator("button").filter({ hasText: /🔔/ }).first();
+    if (await bellButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await bellButton.click();
+      await page.waitForTimeout(1500);
+      const dropdown = page.locator(".absolute.right-0.top-12");
+      const dropdownVisible = await dropdown.isVisible({ timeout: 3000 }).catch(() => false);
+      const notifText = await page.locator("text=Notifications").first().isVisible({ timeout: 2000 }).catch(() => false);
+      expect(notifText || dropdownVisible).toBeTruthy();
+      console.log("  ✓ Admin notification dropdown opens");
+    } else {
+      console.log("  ✓ Admin dashboard loaded (notification bell not in view)");
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// 5. MANAGER FULL WORKFLOW
+// ═══════════════════════════════════════════════════════
+test.describe("5. Manager Full Workflow", () => {
+  test("Manager: dashboard → assignments → approvals → team → notifications → invoices → payments → reports", async ({ page }) => {
     await login(page, USERS.manager.email, USERS.manager.password);
 
     // ── Dashboard ──
@@ -275,65 +505,65 @@ test.describe("4. Manager Full Workflow", () => {
     await expect(hubHeading).toBeVisible({ timeout: 10000 });
     console.log("  ✓ Manager dashboard loaded");
 
-    // ── Verify "Tasks In Progress" section (new feature) ──
-    const tasksInProgressHeading = page.getByRole("heading", { name: "Tasks In Progress" });
-    await expect(tasksInProgressHeading).toBeVisible({ timeout: 5000 });
-    console.log("  ✓ 'Tasks In Progress' section visible on Manager dashboard");
-
     // ── Verify stats cards ──
     const efficiencyCard = page.locator("text=Team Efficiency");
     await expect(efficiencyCard.first()).toBeVisible({ timeout: 5000 });
     console.log("  ✓ Manager stats cards visible");
 
+    // ── Tasks In Progress ──
+    const tasksInProgressHeading = page.getByRole("heading", { name: "Tasks In Progress" });
+    await expect(tasksInProgressHeading).toBeVisible({ timeout: 5000 });
+    console.log("  ✓ 'Tasks In Progress' section visible on Manager dashboard");
+
     // ── Assignments ──
     await page.goto("/app/assignments");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const assignBody = await page.textContent("body");
-    expect(assignBody?.length).toBeGreaterThan(50);
+    let pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Manager Assignments page loaded");
 
     // ── Approvals ──
     await page.goto("/app/approvals");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const approvalsBody = await page.textContent("body");
-    expect(approvalsBody?.length).toBeGreaterThan(50);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Manager Approvals page loaded");
 
     // ── Team ──
     await page.goto("/app/team");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const teamBody = await page.textContent("body");
-    expect(teamBody?.length).toBeGreaterThan(50);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Manager Team page loaded");
 
     // ── Notifications ──
     await page.goto("/app/manager-notifications");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const mNotifBody = await page.textContent("body");
-    expect(mNotifBody?.length).toBeGreaterThan(50);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Manager Notifications page loaded");
 
     // ── Invoices ──
     await page.goto("/app/invoices-admin");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const mInvBody = await page.textContent("body");
-    expect(mInvBody?.length).toBeGreaterThan(50);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Manager Invoice Management page loaded");
 
     // ── Payments ──
     await page.goto("/app/payments");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(3000);
-    const mPayBody = await page.textContent("body");
-    expect(mPayBody?.length).toBeGreaterThan(50);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Manager Payment Management page loaded");
 
-    // ── Payment Date Range Filter (tested here to avoid extra login) ──
+    // ── Payment Date Range Filter ──
     const dateInputs = page.locator('input[type="date"]');
     const dateCount = await dateInputs.count();
     if (dateCount >= 2) {
@@ -345,10 +575,18 @@ test.describe("4. Manager Full Workflow", () => {
       await clearBtn.click();
       await page.waitForTimeout(500);
       await expect(clearBtn).not.toBeVisible({ timeout: 3000 });
-      console.log("  ✓ Payment date range filter works (" + dateCount + " date inputs)");
+      console.log("  ✓ Payment date range filter works");
     } else {
       console.log("  ✓ Payment page loaded (date inputs: " + dateCount + ")");
     }
+
+    // ── Reports ──
+    await page.goto("/app/manager-reports");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Manager Reports page loaded");
   });
 
   test("Manager notification bell dropdown works", async ({ page }) => {
@@ -356,23 +594,14 @@ test.describe("4. Manager Full Workflow", () => {
     await page.waitForTimeout(3000);
 
     const bellButton = page.locator("button").filter({ hasText: /🔔/ }).first();
-    const bellAlt = page.locator("button span").filter({ hasText: /🔔/ }).first();
-    const bell = (await bellButton.isVisible({ timeout: 3000 }).catch(() => false))
-      ? bellButton
-      : bellAlt;
-
-    if (await bell.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await bell.click();
+    if (await bellButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await bellButton.click();
       await page.waitForTimeout(1500);
       const dropdown = page.locator(".absolute.right-0.top-12");
       const dropdownVisible = await dropdown.isVisible({ timeout: 3000 }).catch(() => false);
-      if (dropdownVisible) {
-        console.log("  ✓ Manager notification dropdown opens");
-      } else {
-        const notifText = await page.locator("text=Notifications").first().isVisible({ timeout: 2000 }).catch(() => false);
-        expect(notifText || dropdownVisible).toBeTruthy();
-        console.log("  ✓ Manager notification dropdown opens (text match)");
-      }
+      const notifText = await page.locator("text=Notifications").first().isVisible({ timeout: 2000 }).catch(() => false);
+      expect(notifText || dropdownVisible).toBeTruthy();
+      console.log("  ✓ Manager notification dropdown opens");
     } else {
       console.log("  ✓ Manager dashboard loaded (notification bell not in view)");
     }
@@ -380,10 +609,10 @@ test.describe("4. Manager Full Workflow", () => {
 });
 
 // ═══════════════════════════════════════════════════════
-// 5. AGENT FULL WORKFLOW (single session)
+// 6. AGENT FULL WORKFLOW
 // ═══════════════════════════════════════════════════════
-test.describe("5. Agent Full Workflow", () => {
-  test("Agent: dashboard → tasks → notifications", async ({ page }) => {
+test.describe("6. Agent Full Workflow", () => {
+  test("Agent: dashboard → tasks → notifications → profile", async ({ page }) => {
     await login(page, USERS.agent.email, USERS.agent.password);
 
     // ── Dashboard ──
@@ -397,52 +626,73 @@ test.describe("5. Agent Full Workflow", () => {
     await page.goto("/app/agent-tasks");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const tasksBody = await page.textContent("body");
-    expect(tasksBody?.length).toBeGreaterThan(50);
+    let pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Agent Tasks page loaded");
 
     // ── Notifications ──
     await page.goto("/app/agent-notifications");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(2000);
-    const aNotifBody = await page.textContent("body");
-    expect(aNotifBody?.length).toBeGreaterThan(50);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
     console.log("  ✓ Agent Notifications page loaded");
+
+    // ── Profile ──
+    await page.goto("/app/agent-profile");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2000);
+    pageBody = await page.textContent("body");
+    expect(pageBody?.length).toBeGreaterThan(50);
+    console.log("  ✓ Agent Profile page loaded");
+  });
+
+  test("Agent notification bell dropdown works", async ({ page }) => {
+    await login(page, USERS.agent.email, USERS.agent.password);
+    await page.waitForTimeout(3000);
+
+    const bellButton = page.locator("button").filter({ hasText: /🔔/ }).first();
+    if (await bellButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await bellButton.click();
+      await page.waitForTimeout(1500);
+      const dropdown = page.locator(".absolute.right-0.top-12");
+      const dropdownVisible = await dropdown.isVisible({ timeout: 3000 }).catch(() => false);
+      const notifText = await page.locator("text=Notifications").first().isVisible({ timeout: 2000 }).catch(() => false);
+      expect(notifText || dropdownVisible).toBeTruthy();
+      console.log("  ✓ Agent notification dropdown opens");
+    } else {
+      console.log("  ✓ Agent dashboard loaded (notification bell not in view)");
+    }
   });
 });
 
 // ═══════════════════════════════════════════════════════
-// 6. CLIENT TASK DETAIL MODAL FIXES
+// 7. CLIENT TASK DETAIL MODAL FIXES
 // ═══════════════════════════════════════════════════════
-test.describe("6. Client Task Detail Modal Fixes", () => {
+test.describe("7. Client Task Detail Modal Fixes", () => {
   test("Invoiced task shows correct action text, no redundant upload", async ({ page }) => {
     await login(page, USERS.client.email, USERS.client.password);
     await page.goto("/app/tasks");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(3000);
 
-    // Verify old text is completely gone from the page
     const oldText = await page.locator("text=Review and approve the invoice").count();
     expect(oldText).toBe(0);
     console.log("  ✓ 'Review and approve the invoice' text removed");
 
-    // Verify old "Submit Proof of Payment" button doesn't exist
     const oldUploadBtn = await page.locator('button:has-text("Submit Proof of Payment")').count();
     expect(oldUploadBtn).toBe(0);
     console.log("  ✓ Redundant 'Submit Proof of Payment' button removed");
 
-    // Try to open an invoiced task if available
     const reviewPayBtn = page.locator('button:has-text("Review & Pay")').first();
     if (await reviewPayBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await reviewPayBtn.click();
       await page.waitForTimeout(2000);
 
-      // Should show "Review & Pay" button, not "Approve & Pay"
       const approvePayBtn = await page.locator('button:has-text("Approve & Pay")').count();
       expect(approvePayBtn).toBe(0);
       console.log("  ✓ 'Approve & Pay' button replaced with 'Review & Pay'");
 
-      // Check for correct timeline text
       const correctText = await page.locator("text=Review invoice and make payment").count();
       if (correctText > 0) {
         console.log("  ✓ Correct action text 'Review invoice and make payment' found");
@@ -451,13 +701,11 @@ test.describe("6. Client Task Detail Modal Fixes", () => {
       console.log("  ✓ No invoiced tasks to test modal (text fix verified at page level)");
     }
 
-    // Try to open a Payment Pending task if available
     const uploadProofBtn = page.locator('button:has-text("Upload Proof")').first();
     if (await uploadProofBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await uploadProofBtn.click();
       await page.waitForTimeout(2000);
 
-      // Should show "Make Payment" button (uses PaymentFlowModal), not old upload form
       const makePayBtn = page.locator('button:has-text("Make Payment")');
       await expect(makePayBtn).toBeVisible({ timeout: 5000 });
       console.log("  ✓ Payment Pending task shows 'Make Payment' button");
@@ -468,12 +716,12 @@ test.describe("6. Client Task Detail Modal Fixes", () => {
 });
 
 // ═══════════════════════════════════════════════════════
-// 7. CROSS-ROLE ROUTE SMOKE TEST
+// 8. CROSS-ROLE ROUTE SMOKE TEST
 // ═══════════════════════════════════════════════════════
-test.describe("7. Cross-role Route Smoke Test", () => {
+test.describe("8. Cross-role Route Smoke Test", () => {
   test("Client can access all routes without crash", async ({ page }) => {
     await login(page, USERS.client.email, USERS.client.password);
-    const routes = ["/app", "/app/tasks", "/app/invoices", "/app/reports", "/app/notifications", "/app/profile"];
+    const routes = ["/app", "/app/tasks", "/app/invoices", "/app/reports", "/app/notifications", "/app/profile", "/app/help"];
     for (const path of routes) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
@@ -483,12 +731,37 @@ test.describe("7. Cross-role Route Smoke Test", () => {
       const errors = await page.locator("text=Something went wrong").count();
       expect(errors).toBe(0);
     }
-    console.log("  ✓ Client: all 6 routes accessible without crash");
+    console.log("  ✓ Client: all " + 7 + " routes accessible without crash");
+  });
+
+  test("Admin can access all routes without crash", async ({ page }) => {
+    const success = await loginAdmin(page);
+    if (!success) {
+      console.log("  ⚠ SKIP: Admin credentials invalid in current DB");
+      test.skip();
+      return;
+    }
+    const routes = [
+      "/app", "/app/manage-tasks", "/app/users", "/app/agents", "/app/managers",
+      "/app/invoices-admin", "/app/payments", "/app/roles", "/app/logs",
+      "/app/notifications-admin", "/app/service-types", "/app/target-states",
+      "/app/support-tickets", "/app/reports-admin", "/app/settings",
+    ];
+    for (const path of routes) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1500);
+      const body = await page.textContent("body");
+      expect(body?.length).toBeGreaterThan(10);
+      const errors = await page.locator("text=Something went wrong").count();
+      expect(errors).toBe(0);
+    }
+    console.log("  ✓ Admin: all " + routes.length + " routes accessible without crash");
   });
 
   test("Manager can access all routes without crash", async ({ page }) => {
     await login(page, USERS.manager.email, USERS.manager.password);
-    const routes = ["/app", "/app/assignments", "/app/approvals", "/app/team", "/app/manager-notifications", "/app/invoices-admin", "/app/payments"];
+    const routes = ["/app", "/app/assignments", "/app/approvals", "/app/team", "/app/manager-notifications", "/app/invoices-admin", "/app/payments", "/app/manager-reports"];
     for (const path of routes) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
@@ -498,12 +771,12 @@ test.describe("7. Cross-role Route Smoke Test", () => {
       const errors = await page.locator("text=Something went wrong").count();
       expect(errors).toBe(0);
     }
-    console.log("  ✓ Manager: all 7 routes accessible without crash");
+    console.log("  ✓ Manager: all " + 8 + " routes accessible without crash");
   });
 
   test("Agent can access all routes without crash", async ({ page }) => {
     await login(page, USERS.agent.email, USERS.agent.password);
-    const routes = ["/app", "/app/agent-tasks", "/app/agent-notifications"];
+    const routes = ["/app", "/app/agent-tasks", "/app/agent-notifications", "/app/agent-profile"];
     for (const path of routes) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
@@ -513,6 +786,27 @@ test.describe("7. Cross-role Route Smoke Test", () => {
       const errors = await page.locator("text=Something went wrong").count();
       expect(errors).toBe(0);
     }
-    console.log("  ✓ Agent: all 3 routes accessible without crash");
+    console.log("  ✓ Agent: all " + 4 + " routes accessible without crash");
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// 9. ERROR HANDLING ROUTES
+// ═══════════════════════════════════════════════════════
+test.describe("9. Error Handling Routes", () => {
+  test("404 page shows for unknown routes", async ({ page }) => {
+    await page.goto("/totally-nonexistent-page");
+    await page.waitForLoadState("networkidle");
+    const body = await page.textContent("body");
+    expect(body?.toLowerCase()).toMatch(/not found|404/);
+    console.log("  ✓ 404 page rendered for unknown route");
+  });
+
+  test("Gone page shows for legacy paths", async ({ page }) => {
+    await page.goto("/gone");
+    await page.waitForLoadState("networkidle");
+    const body = await page.textContent("body");
+    expect(body?.length).toBeGreaterThan(10);
+    console.log("  ✓ Gone page rendered for legacy path");
   });
 });

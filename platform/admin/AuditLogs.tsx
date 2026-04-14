@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabaseAdmin } from "../../lib/supabase";
 import Pagination from "../components/Pagination";
 
 interface AuditLog {
@@ -36,7 +36,7 @@ const AuditLogs: React.FC = () => {
   useEffect(() => {
     const loadLogs = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from("audit_logs")
         .select(
           `id, action, entity_type, entity_id, created_at,

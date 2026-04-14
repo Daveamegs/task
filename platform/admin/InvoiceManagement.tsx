@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
 import AdminStatsCard from "../components/AdminStatsCard";
@@ -46,15 +46,45 @@ const InvoiceManagement: React.FC = () => {
 
   const loadInvoices = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("invoices")
-      .select(
-        `id, task_id, amount, status, issued_at, due_date, client:client_id ( full_name, email )`
-      )
+      .select("id, task_id, amount, status, issued_at")
       .order("issued_at", { ascending: false });
 
-    if (error) console.error(error);
-    setInvoices(data || []);
+    if (error) {
+      console.error(error);
+      setInvoices([]);
+      setLoading(false);
+      return;
+    }
+
+    // Look up client info via tasks table (invoices don't have client_id directly)
+    const taskIds = [...new Set((data || []).map((i: any) => i.task_id).filter(Boolean))];
+    let clientMap: Record<string, { full_name: string; email: string }> = {};
+    if (taskIds.length > 0) {
+      const { data: tasks } = await supabaseAdmin
+        .from("tasks")
+        .select("id, client_id")
+        .in("id", taskIds);
+      if (tasks) {
+        const clientIds = [...new Set(tasks.map((t: any) => t.client_id).filter(Boolean))];
+        if (clientIds.length > 0) {
+          const { data: profiles } = await supabaseAdmin
+            .from("profiles")
+            .select("id, full_name, email")
+            .in("id", clientIds);
+          const profileMap: Record<string, { full_name: string; email: string }> = {};
+          profiles?.forEach((p: any) => { profileMap[p.id] = { full_name: p.full_name, email: p.email }; });
+          tasks.forEach((t: any) => { if (profileMap[t.client_id]) clientMap[t.id] = profileMap[t.client_id]; });
+        }
+      }
+    }
+
+    setInvoices((data || []).map((inv: any) => ({
+      ...inv,
+      client: clientMap[inv.task_id] || null,
+      due_date: null,
+    })));
     setLoading(false);
   };
 
@@ -88,9 +118,10 @@ const InvoiceManagement: React.FC = () => {
     const paid = invoices
       .filter((i) => i.status === "paid")
       .reduce((s, i) => s + i.amount, 0);
-    const pending = invoices.filter((i) => i.status === "unpaid").length;
+    const unpaid = invoices.filter((i) => i.status === "unpaid").length;
     const overdue = invoices.filter((i) => i.status === "overdue").length;
-    return { total, paid, pending, overdue };
+    const draft = invoices.filter((i) => i.status === "draft").length;
+    return { total, paid, unpaid, overdue, draft };
   }, [invoices]);
 
   // Line items helpers
@@ -133,7 +164,7 @@ const InvoiceManagement: React.FC = () => {
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 14);
 
-    const { error } = await supabase.from("invoices").insert({
+    const { error } = await supabaseAdmin.from("invoices").insert({
       task_id: createTaskId,
       amount: invoiceTotal,
       status: asDraft ? "draft" : "unpaid",
@@ -153,7 +184,7 @@ const InvoiceManagement: React.FC = () => {
           .single();
 
         if (task) {
-          await supabase.from("client_notifications").insert({
+          await supabaseAdmin.from("client_notifications").insert({
             user_id: task.client_id,
             task_id: createTaskId,
             title: "Invoice Generated",
@@ -171,7 +202,7 @@ const InvoiceManagement: React.FC = () => {
       }
 
       // Notify Manager about the new invoice
-      await supabase.from("notifications").insert({
+      await supabaseAdmin.from("notifications").insert({
         title: asDraft ? "Invoice Draft Created" : "Invoice Created",
         description: `Invoice of \u20A6${invoiceTotal.toLocaleString()} ${asDraft ? "drafted" : "issued"} for task #${createTaskId.slice(0, 8)}.`,
         type: "invoice",
@@ -219,8 +250,8 @@ const InvoiceManagement: React.FC = () => {
           valueColor="#22c55e"
         />
         <AdminStatsCard
-          label="Pending"
-          value={stats.pending}
+          label="Unpaid"
+          value={stats.unpaid}
           valueColor="#f97316"
         />
         <AdminStatsCard
@@ -247,9 +278,10 @@ const InvoiceManagement: React.FC = () => {
               className="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192]"
             >
               <option value="">All Statuses</option>
+              <option value="unpaid">Unpaid</option>
               <option value="paid">Paid</option>
-              <option value="unpaid">Pending</option>
               <option value="overdue">Overdue</option>
+              <option value="draft">Draft</option>
             </select>
           </div>
         </div>

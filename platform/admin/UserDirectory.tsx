@@ -20,7 +20,7 @@ interface UserStats {
 }
 
 const roleBadgeColors: Record<string, { bg: string; text: string; avatar: string }> = {
-  Customer: { bg: "bg-blue-100", text: "text-blue-700", avatar: "bg-blue-100 text-[#2E3192]" },
+  Client: { bg: "bg-blue-100", text: "text-blue-700", avatar: "bg-blue-100 text-[#2E3192]" },
   Agent: { bg: "bg-purple-100", text: "text-purple-700", avatar: "bg-purple-100 text-purple-700" },
   Manager: { bg: "bg-indigo-100", text: "text-indigo-700", avatar: "bg-indigo-100 text-indigo-700" },
   Admin: { bg: "bg-green-100", text: "text-green-700", avatar: "bg-green-100 text-green-700" },
@@ -51,7 +51,7 @@ const UserDirectory: React.FC = () => {
   // Form fields
   const [formName, setFormName] = useState("");
   const [formEmail, setFormEmail] = useState("");
-  const [formRole, setFormRole] = useState("Customer");
+  const [formRole, setFormRole] = useState("Client");
   const [formPassword, setFormPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -72,7 +72,7 @@ const UserDirectory: React.FC = () => {
       full_name: u.full_name || "\u2014",
       email: u.email || "",
       avatar_url: u.avatar_url || null,
-      role: u.role || "Customer",
+      role: u.role || "Client",
       updated_at: u.updated_at || "",
     }));
 
@@ -198,7 +198,7 @@ const UserDirectory: React.FC = () => {
     setUserStats(null);
     setFormName("");
     setFormEmail("");
-    setFormRole("Customer");
+    setFormRole("Client");
     setFormPassword("");
     setShowPassword(false);
     setFormError("");
@@ -369,7 +369,7 @@ const UserDirectory: React.FC = () => {
     });
   };
 
-  const filterTabs = ["All", "Customer", "Agent", "Manager", "Admin"];
+  const filterTabs = ["All", "Client", "Agent", "Manager", "Admin"];
 
   return (
     <div className="space-y-6">
@@ -401,7 +401,7 @@ const UserDirectory: React.FC = () => {
                     : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
                 }`}
               >
-                {tab === "All" ? "All Users" : tab === "Customer" ? "Customers" : `${tab}s`}
+                {tab === "All" ? "All Users" : tab === "Client" ? "Clients" : `${tab}s`}
                 {roleCounts[tab] !== undefined && (
                   <span className="ml-1.5 opacity-70">({roleCounts[tab] || 0})</span>
                 )}
@@ -456,7 +456,7 @@ const UserDirectory: React.FC = () => {
               <option value="" disabled>
                 Change Role...
               </option>
-              <option value="Customer">Customer</option>
+              <option value="Client">Client</option>
               <option value="Agent">Agent</option>
               <option value="Manager">Manager</option>
               <option value="Admin">Admin</option>
@@ -501,7 +501,7 @@ const UserDirectory: React.FC = () => {
                 </tr>
               )}
               {paged.map((u) => {
-                const colors = roleBadgeColors[u.role] || roleBadgeColors.Customer;
+                const colors = roleBadgeColors[u.role] || roleBadgeColors.Client;
                 return (
                   <tr key={u.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4">
@@ -657,7 +657,7 @@ const UserDirectory: React.FC = () => {
                     <label className="text-xs font-bold text-gray-400 uppercase tracking-widest pl-1">Assign Role</label>
                     <div className="grid grid-cols-4 gap-3">
                       {[
-                        { value: "Customer", icon: "\uD83D\uDC64", activeColor: "bg-blue-50 border-[#2E3192] text-[#2E3192]" },
+                        { value: "Client", icon: "\uD83D\uDC64", activeColor: "bg-blue-50 border-[#2E3192] text-[#2E3192]" },
                         { value: "Agent", icon: "\uD83D\uDCBC", activeColor: "bg-purple-50 border-purple-600 text-purple-600" },
                         { value: "Manager", icon: "\uD83D\uDCCB", activeColor: "bg-indigo-50 border-indigo-600 text-indigo-600" },
                         { value: "Admin", icon: "\uD83D\uDEE1", activeColor: "bg-green-50 border-[#22c55e] text-[#22c55e]" },

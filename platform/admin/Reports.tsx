@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabaseAdmin } from "../../lib/supabase";
 import "../../lib/chartSetup";
 import { Line, Bar } from "react-chartjs-2";
 import AdminStatsCard from "../components/AdminStatsCard";
@@ -14,12 +14,12 @@ const Reports: React.FC = () => {
     const loadData = async () => {
       setLoading(true);
       const [taskRes, paymentRes, userRes] = await Promise.all([
-        supabase.from("tasks").select("id, service_type, status, created_at"),
-        supabase
+        supabaseAdmin.from("tasks").select("id, service_type, status, created_at"),
+        supabaseAdmin
           .from("payments")
           .select("id, amount, status, created_at")
           .eq("status", "verified"),
-        supabase.from("profiles").select("id, created_at"),
+        supabaseAdmin.from("profiles").select("id, created_at"),
       ]);
 
       setTasks(taskRes.data || []);

@@ -1,4 +1,4 @@
--- Customer Portal Migration
+-- Client Portal Migration
 -- Run this in Supabase SQL Editor
 
 -- 1. Add missing columns to tasks table

@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabaseAdmin } from "../../lib/supabase";
 import ConfirmModal from "../components/ConfirmModal";
 
 interface ServiceType {
   id: string;
   name: string;
   description: string;
-  icon: string;
-  status: string;
+  is_active: boolean;
+  created_at?: string;
 }
 
 const ServiceTypes: React.FC = () => {
@@ -17,13 +17,13 @@ const ServiceTypes: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [formName, setFormName] = useState("");
   const [formDesc, setFormDesc] = useState("");
-  const [formIcon, setFormIcon] = useState("");
+  // icon column removed — not in DB schema
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServiceType | null>(null);
 
   const loadServices = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("service_types")
       .select("*")
       .order("name");
@@ -47,8 +47,8 @@ const ServiceTypes: React.FC = () => {
   }, [services, search]);
 
   const stats = useMemo(() => {
-    const active = services.filter((s) => s.status === "active").length;
-    const inactive = services.filter((s) => s.status !== "active").length;
+    const active = services.filter((s) => s.is_active === true).length;
+    const inactive = services.filter((s) => s.is_active !== true).length;
     return { total: services.length, active, inactive };
   }, [services]);
 
@@ -56,23 +56,21 @@ const ServiceTypes: React.FC = () => {
     if (!formName.trim()) return;
 
     if (editingId) {
-      await supabase
+      await supabaseAdmin
         .from("service_types")
-        .update({ name: formName, description: formDesc, icon: formIcon })
+        .update({ name: formName, description: formDesc })
         .eq("id", editingId);
     } else {
-      await supabase.from("service_types").insert({
+      await supabaseAdmin.from("service_types").insert({
         name: formName,
         description: formDesc,
-        icon: formIcon,
-        status: "active",
+        is_active: true,
       });
     }
 
     setShowForm(false);
     setFormName("");
     setFormDesc("");
-    setFormIcon("");
     setEditingId(null);
     loadServices();
   };
@@ -81,22 +79,21 @@ const ServiceTypes: React.FC = () => {
     setEditingId(service.id);
     setFormName(service.name);
     setFormDesc(service.description);
-    setFormIcon(service.icon || "");
+    // icon not in schema
     setShowForm(true);
   };
 
-  const toggleStatus = async (id: string, currentStatus: string) => {
-    const newStatus = currentStatus === "active" ? "inactive" : "active";
-    await supabase
+  const toggleStatus = async (id: string, currentlyActive: boolean) => {
+    await supabaseAdmin
       .from("service_types")
-      .update({ status: newStatus })
+      .update({ is_active: !currentlyActive })
       .eq("id", id);
     loadServices();
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await supabase.from("service_types").delete().eq("id", deleteTarget.id);
+    await supabaseAdmin.from("service_types").delete().eq("id", deleteTarget.id);
     setDeleteTarget(null);
     loadServices();
   };
@@ -176,18 +173,6 @@ const ServiceTypes: React.FC = () => {
                 placeholder="Brief description"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                Icon (emoji or text)
-              </label>
-              <input
-                type="text"
-                value={formIcon}
-                onChange={(e) => setFormIcon(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:border-[#2E3192]"
-                placeholder="e.g. \uD83C\uDFE0 or \uD83D\uDD0D"
-              />
-            </div>
           </div>
           <div className="flex gap-3">
             <button
@@ -263,7 +248,7 @@ const ServiceTypes: React.FC = () => {
                       className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-lg"
                       style={{ color: "#2E3192" }}
                     >
-                      {service.icon || "\u2699"}
+                      {"\u2699"}
                     </div>
                   </td>
                   <td className="px-6 py-4 font-bold text-gray-900">
@@ -275,15 +260,15 @@ const ServiceTypes: React.FC = () => {
                   <td className="px-6 py-4">
                     <button
                       onClick={() =>
-                        toggleStatus(service.id, service.status)
+                        toggleStatus(service.id, service.is_active)
                       }
                       className={`px-3 py-1 rounded text-[10px] font-bold uppercase ${
-                        service.status === "active"
+                        service.is_active
                           ? "bg-green-100 text-green-700"
                           : "bg-gray-100 text-gray-500"
                       }`}
                     >
-                      {service.status}
+                      {service.is_active ? "Active" : "Inactive"}
                     </button>
                   </td>
                   <td className="px-6 py-4 text-right space-x-2">

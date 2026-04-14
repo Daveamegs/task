@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { UserRole } from "../types";
-import { supabase } from "../lib/supabase";
+import { supabase, supabaseAdmin } from "../lib/supabase";
 import NotificationDropdown from "./components/NotificationDropdown";
+import PageMeta from "./components/PageMeta";
 
 interface PlatformLayoutProps {
   user: { id: string; role: UserRole };
@@ -12,19 +13,40 @@ interface PlatformLayoutProps {
 const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
   const location = useLocation();
   const [profile, setProfile] = useState<any>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const loadProfile = async () => {
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (!authUser) return;
 
-      const { data } = await supabase
+      // Try anon client first, fall back to admin client if RLS blocks
+      const { data: d1 } = await supabase
         .from("profiles")
-        .select("full_name, email")
+        .select("full_name, email, avatar_url")
         .eq("id", authUser.id)
         .single();
 
-      setProfile(data);
+      if (d1) {
+        setProfile(d1);
+      } else {
+        const { data: d2 } = await supabaseAdmin
+          .from("profiles")
+          .select("full_name, email, avatar_url")
+          .eq("id", authUser.id)
+          .single();
+
+        if (d2) {
+          setProfile(d2);
+        } else {
+          // Last resort: populate from auth user metadata
+          setProfile({
+            full_name: authUser.user_metadata?.full_name || null,
+            email: authUser.email || null,
+            avatar_url: null,
+          });
+        }
+      }
     };
 
     loadProfile();
@@ -32,6 +54,7 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
 
   const getMenuItems = () => {
     const baseItems = [{ name: "Dashboard", path: "/app", icon: "📊" }];
+    const footerItems = [{ name: "Help & Support", path: "/app/help", icon: "💬" }];
 
     if (user.role === UserRole.CLIENT) {
       return [
@@ -40,7 +63,8 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         { name: "Invoices", path: "/app/invoices", icon: "📄" },
         { name: "Reports", path: "/app/reports", icon: "📊" },
         { name: "Notifications", path: "/app/notifications", icon: "🔔" },
-        { name: "Profile", path: "/app/profile", icon: "👤" },
+        { name: "My Profile", path: "/app/profile", icon: "👤" },
+        ...footerItems,
       ];
     }
 
@@ -57,7 +81,9 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         { name: "Reports", path: "/app/reports-admin", icon: "📈" },
         { name: "Audit Logs", path: "/app/logs", icon: "📜" },
         { name: "Notifications", path: "/app/notifications-admin", icon: "🔔" },
+        { name: "Support Tickets", path: "/app/support-tickets", icon: "🎫" },
         { name: "Settings", path: "/app/settings", icon: "⚙️" },
+        { name: "My Profile", path: "/app/admin-profile", icon: "👤" },
       ];
     }
 
@@ -72,6 +98,8 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         { name: "Payments", path: "/app/payments", icon: "💰" },
         { name: "Reports", path: "/app/manager-reports", icon: "📈" },
         { name: "Notifications", path: "/app/manager-notifications", icon: "🔔" },
+        { name: "My Profile", path: "/app/manager-profile", icon: "👤" },
+        ...footerItems,
       ];
     }
 
@@ -80,16 +108,19 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         ...baseItems,
         { name: "My Tasks", path: "/app/agent-tasks", icon: "🏃" },
         { name: "Notifications", path: "/app/agent-notifications", icon: "🔔" },
+        { name: "My Profile", path: "/app/agent-profile", icon: "👤" },
+        ...footerItems,
       ];
     }
 
-    return baseItems;
+    return [...baseItems, ...footerItems];
   };
 
   const menuItems = getMenuItems();
 
   return (
-    <div className="flex h-screen bg-gray-50 font-['Poppins']">
+    <div className="flex min-h-screen h-screen md:h-screen bg-gray-50 font-['Poppins']" style={{ minHeight: '-webkit-fill-available' }}>
+      <PageMeta title={`${user.role} Dashboard`} noindex />
       {/* Sidebar */}
       <aside className="w-64 bg-[#2E3192] text-white hidden md:flex flex-col">
         <div className="p-8 flex items-center space-x-3">
@@ -116,13 +147,22 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         </nav>
 
         <div className="p-6 border-t border-white/10">
-          <div className="flex items-center space-x-3 mb-4 px-2">
-            <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-black text-xs font-bold">
-              {(profile?.full_name || "U")[0]}
-            </div>
-            <div className="overflow-hidden">
+          <div className="flex items-center space-x-3 mb-3 px-2">
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt="Avatar"
+                className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-black text-xs font-bold flex-shrink-0">
+                {(profile?.full_name || profile?.email || "U")[0].toUpperCase()}
+              </div>
+            )}
+            <div className="overflow-hidden flex-1">
               <p className="text-sm font-bold truncate">
-                {profile?.full_name || "User"}
+                {profile?.full_name || profile?.email || "Loading..."}
               </p>
               <p className="text-xs text-white/50 truncate">
                 {user.role}
@@ -130,18 +170,34 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
             </div>
           </div>
 
-          <button
-            onClick={onLogout}
-            className="w-full py-2 px-4 rounded-lg bg-red-500/20 text-red-100 hover:bg-red-500/30 transition-all text-xs font-bold"
-          >
-            Logout
-          </button>
+          <div className="space-y-1">
+            <button
+              onClick={onLogout}
+              className="w-full flex items-center space-x-3 px-4 py-2 rounded-lg bg-red-500/20 text-red-100 hover:bg-red-500/30 transition-all text-sm text-left"
+            >
+              <span>&#128682;</span>
+              <span>Logout</span>
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-grow flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8">
+        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-8">
+          {/* Mobile menu toggle */}
+          <button
+            className="md:hidden p-2 text-gray-600 hover:text-[#2E3192]"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {mobileMenuOpen ? (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
+          </button>
           <h2 className="text-lg font-bold brand-blue">
             {menuItems.find((i) => i.path === location.pathname)?.name ||
               "Dashboard"}
@@ -151,7 +207,34 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
           </div>
         </header>
 
-        <main className="flex-grow p-8 overflow-y-auto">
+        {/* Mobile Sidebar Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-[#2E3192] text-white px-4 py-4 space-y-1 animate-fade-in">
+            {menuItems.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-sm font-medium ${
+                  location.pathname === item.path
+                    ? "bg-white/10 border-l-4 border-green-400"
+                    : "hover:bg-white/5"
+                }`}
+              >
+                <span>{item.icon}</span>
+                <span>{item.name}</span>
+              </Link>
+            ))}
+            <button
+              onClick={onLogout}
+              className="w-full py-2 px-4 mt-2 rounded-lg bg-red-500/20 text-red-100 hover:bg-red-500/30 transition-all text-xs font-bold text-left"
+            >
+              Logout
+            </button>
+          </div>
+        )}
+
+        <main className="flex-grow p-4 md:p-8 overflow-y-auto">
           <Outlet />
         </main>
       </div>

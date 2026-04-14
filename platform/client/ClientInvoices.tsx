@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import PaymentFlowModal from "../components/PaymentFlowModal";
 import PaymentDetailsModal from "../components/PaymentDetailsModal";
+import StatusBadge from "../components/StatusBadge";
 
 interface Invoice {
   id: string;
@@ -103,22 +104,20 @@ const ClientInvoices: React.FC = () => {
                   {formatCurrency(inv.amount)}
                 </td>
                 <td className="p-4 text-center">
-                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                    inv.status === "paid"
-                      ? "bg-green-50 text-green-600"
-                      : "bg-orange-50 text-orange-600 animate-pulse"
-                  }`}>
-                    {inv.status === "paid" ? "Paid" : "Unpaid"}
-                  </span>
+                  <StatusBadge status={inv.status} />
                 </td>
                 <td className="p-4 text-right">
-                  {inv.status === "unpaid" ? (
+                  {inv.status === "unpaid" || inv.status === "overdue" ? (
                     <button
                       onClick={() => setPayingInvoice(inv)}
-                      className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:opacity-90 transition-all"
+                      className={`px-3 py-1.5 text-white rounded-lg text-xs font-bold hover:opacity-90 transition-all ${
+                        inv.status === "overdue" ? "bg-red-500" : "bg-[#2E3192]"
+                      }`}
                     >
-                      Pay Now
+                      {inv.status === "overdue" ? "Pay Now (Overdue)" : "Pay Now"}
                     </button>
+                  ) : inv.status === "draft" ? (
+                    <span className="text-xs text-gray-400">Pending finalization</span>
                   ) : (
                     <button
                       onClick={() => setViewingInvoiceId(inv.id)}

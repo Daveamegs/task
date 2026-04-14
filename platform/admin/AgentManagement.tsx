@@ -29,9 +29,9 @@ const AgentManagement: React.FC = () => {
 
   const loadAgents = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("profiles")
-      .select("id, full_name, email, location, status")
+      .select("id, full_name, email, role")
       .eq("role", "Agent");
 
     if (error) console.error(error);

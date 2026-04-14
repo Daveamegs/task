@@ -106,7 +106,7 @@ const ManageTasks: React.FC = () => {
       if (invoices) {
         const payMap: Record<string, string> = {};
         invoices.forEach((inv: any) => {
-          payMap[inv.task_id] = inv.status === "paid" ? "Paid" : inv.status === "unpaid" ? "Unpaid" : inv.status;
+          payMap[inv.task_id] = inv.status;
         });
         setPaymentStatuses(payMap);
       }
@@ -123,6 +123,18 @@ const ManageTasks: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Auto-open task from notification ?task= param
+  useEffect(() => {
+    const taskId = searchParams.get("task");
+    if (taskId && tasks.length > 0 && !detailTask) {
+      const match = tasks.find((t) => t.id === taskId);
+      if (match) {
+        setDetailTask(match);
+        setDetailReadOnly(true);
+      }
+    }
+  }, [searchParams, tasks]);
 
   const filtered = useMemo(() => {
     let result = tasks;
@@ -437,7 +449,7 @@ const ManageTasks: React.FC = () => {
                   </td>
                   <td className="px-6 py-4">
                     {paymentStatuses[task.id] ? (
-                      <StatusBadge status={paymentStatuses[task.id].toLowerCase()} />
+                      <StatusBadge status={paymentStatuses[task.id]} />
                     ) : (
                       <span className="text-xs text-gray-400">—</span>
                     )}

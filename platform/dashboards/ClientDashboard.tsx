@@ -4,7 +4,7 @@ import { TaskStatus, StatusHistoryEntry } from "../../types";
 import TaskForm from "../components/TaskForm";
 import TaskDetailModal from "../components/TaskDetailModal";
 import StatusHistoryTimeline from "../components/StatusHistoryTimeline";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import {
   Chart as ChartJS,
   ArcElement,
@@ -116,7 +116,7 @@ const ClientDashboard: React.FC = () => {
       return;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("tasks")
       .select("*")
       .eq("client_id", user.id)
@@ -130,7 +130,7 @@ const ClientDashboard: React.FC = () => {
       // Fetch status history for timelines
       const taskIds = (data || []).map((t: any) => t.id);
       if (taskIds.length > 0) {
-        const { data: historyData } = await supabase
+        const { data: historyData } = await supabaseAdmin
           .from("task_status_history")
           .select("id, task_id, status, changed_by, note, created_at")
           .in("task_id", taskIds)

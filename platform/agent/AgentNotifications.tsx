@@ -12,6 +12,7 @@ interface Notification {
   is_read: boolean;
   is_critical: boolean;
   created_at: string;
+  task_id?: string;
   _source?: "notifications" | "client_notifications";
 }
 
@@ -31,6 +32,7 @@ const AgentNotifications: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [page, setPage] = useState(1);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const navigate = useNavigate();
 
@@ -38,11 +40,13 @@ const AgentNotifications: React.FC = () => {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
 
-    // Fetch role-based broadcast notifications
+    // Fetch role-based broadcast notifications (only those created after this user signed up)
+    const userCreatedAt = user?.created_at || new Date().toISOString();
     const { data: broadcastData, error: broadcastError } = await supabaseAdmin
       .from("notifications")
       .select("*")
       .or("target_role.eq.Agent,target_role.is.null")
+      .gte("created_at", userCreatedAt)
       .order("created_at", { ascending: false });
 
     if (broadcastError) console.error(broadcastError);
@@ -73,6 +77,7 @@ const AgentNotifications: React.FC = () => {
       is_read: n.is_read,
       is_critical: false,
       created_at: n.created_at,
+      task_id: n.task_id,
       _source: "client_notifications" as const,
     }));
 
@@ -230,7 +235,7 @@ const AgentNotifications: React.FC = () => {
                   supabaseAdmin.from(table).update({ is_read: true }).eq("id", notif.id);
                   setNotifications((prev) => prev.map((n) => n.id === notif.id ? { ...n, is_read: true } : n));
                 }
-                navigate("/app/agent-tasks");
+                navigate(notif.task_id ? `/app/agent-tasks?task=${notif.task_id}` : "/app/agent-tasks");
               }}
               className={`bg-white p-4 rounded-2xl border shadow-sm hover:shadow-md transition-all flex gap-4 items-start cursor-pointer ${
                 !notif.is_read
@@ -253,7 +258,14 @@ const AgentNotifications: React.FC = () => {
                     <p className={`text-sm ${!notif.is_read ? "font-bold text-gray-900" : "font-medium text-gray-600"}`}>
                       {notif.title}
                     </p>
-                    <p className="text-xs text-gray-500 mt-0.5">{notif.description}</p>
+                    {notif.description && (
+                      <p
+                        className={`text-xs text-gray-500 mt-0.5 cursor-pointer ${expandedId === notif.id ? "" : "line-clamp-2"}`}
+                        onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
+                      >
+                        {notif.description}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {!notif.is_read && (

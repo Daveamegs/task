@@ -24,11 +24,11 @@ const typeConfig: Record<string, { icon: string; iconBg: string; iconColor: stri
   system: { icon: "&#128276;", iconBg: "bg-gray-50", iconColor: "text-gray-500" },
 };
 
-const getClickPath = (type: string): string => {
+const getClickPath = (type: string, taskId?: string): string => {
   if (type === "invoice") return "/app/invoices";
   if (type === "payment") return "/app/invoices";
   if (type === "report") return "/app/reports";
-  return "/app/tasks";
+  return taskId ? `/app/tasks?task=${taskId}` : "/app/tasks";
 };
 
 const ClientNotifications: React.FC = () => {
@@ -37,6 +37,7 @@ const ClientNotifications: React.FC = () => {
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const loadNotifications = async () => {
@@ -203,7 +204,7 @@ const ClientNotifications: React.FC = () => {
                   supabaseAdmin.from("client_notifications").update({ is_read: true }).eq("id", notif.id);
                   setNotifications((prev) => prev.map((n) => n.id === notif.id ? { ...n, is_read: true } : n));
                 }
-                navigate(getClickPath(notif.type));
+                navigate(getClickPath(notif.type, notif.task_id));
               }}
               className={`bg-white p-4 rounded-2xl border shadow-sm hover:shadow-md transition-all flex gap-4 items-start cursor-pointer ${
                 !notif.is_read
@@ -226,7 +227,14 @@ const ClientNotifications: React.FC = () => {
                     <p className={`text-sm ${!notif.is_read ? "font-bold text-gray-900" : "font-medium text-gray-600"}`}>
                       {notif.title}
                     </p>
-                    <p className="text-xs text-gray-500 mt-0.5">{notif.message}</p>
+                    {notif.message && (
+                      <p
+                        className={`text-xs text-gray-500 mt-0.5 cursor-pointer ${expandedId === notif.id ? "" : "line-clamp-2"}`}
+                        onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
+                      >
+                        {notif.message}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {!notif.is_read && (

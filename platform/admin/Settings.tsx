@@ -14,7 +14,7 @@ const SETTINGS_KEYS = [
 
 const Settings: React.FC = () => {
   const [platformName, setPlatformName] = useState("OneUs Global Services");
-  const [supportEmail, setSupportEmail] = useState("support@oneus.com");
+  const [supportEmail, setSupportEmail] = useState("support@oneusglobal.com");
   const [currency, setCurrency] = useState("NGN");
   const [timezone, setTimezone] = useState("Africa/Lagos");
 

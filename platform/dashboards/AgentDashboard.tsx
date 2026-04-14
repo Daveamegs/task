@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus, StatusHistoryEntry } from "../../types";
 import StatusHistoryTimeline from "../components/StatusHistoryTimeline";
 import "../../lib/chartSetup";
@@ -30,6 +30,11 @@ interface AssignedTask {
 }
 
 const statusColors: Record<string, { bg: string; text: string }> = {
+  Submitted: { bg: "bg-sky-100", text: "text-sky-700" },
+  "Pending Invoice": { bg: "bg-amber-100", text: "text-amber-700" },
+  Invoiced: { bg: "bg-indigo-100", text: "text-indigo-700" },
+  "Payment Pending": { bg: "bg-yellow-100", text: "text-yellow-700" },
+  Paid: { bg: "bg-emerald-100", text: "text-emerald-700" },
   Assigned: { bg: "bg-purple-100", text: "text-purple-700" },
   "In Progress": { bg: "bg-blue-100", text: "text-blue-700" },
   "Awaiting Report": { bg: "bg-orange-100", text: "text-orange-700" },
@@ -51,7 +56,7 @@ const AgentDashboard: React.FC = () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("task_assignments")
       .select(`
         task_id, assigned_at,
@@ -72,7 +77,7 @@ const AgentDashboard: React.FC = () => {
       // Fetch task history for timelines
       const taskIds = (data || []).map((t: any) => t.task_id);
       if (taskIds.length > 0) {
-        const { data: historyData } = await supabase
+        const { data: historyData } = await supabaseAdmin
           .from("task_status_history")
           .select("id, task_id, status, changed_by, note, created_at")
           .in("task_id", taskIds)
@@ -90,14 +95,16 @@ const AgentDashboard: React.FC = () => {
     }
 
     // Fetch recent alerts from both broadcast and personal notifications
-    const { data: broadcastAlerts } = await supabase
+    // Only show broadcasts created after this user signed up
+    const { data: broadcastAlerts } = await supabaseAdmin
       .from("notifications")
       .select("id, title, description, type, is_critical, created_at")
       .or("target_role.is.null,target_role.eq.Agent")
+      .gte("created_at", user.created_at)
       .order("created_at", { ascending: false })
       .limit(5);
 
-    const { data: personalAlerts } = await supabase
+    const { data: personalAlerts } = await supabaseAdmin
       .from("client_notifications")
       .select("id, title, message, type, is_read, created_at")
       .eq("user_id", user.id)
@@ -128,14 +135,16 @@ const AgentDashboard: React.FC = () => {
   const activeTasks = tasks.filter(
     (t) => t.tasks?.status === TaskStatus.IN_PROGRESS || t.tasks?.status === TaskStatus.ASSIGNED
   );
-  const completedTasks = tasks.filter((t) => t.tasks?.status === TaskStatus.COMPLETED);
+  const completedTasks = tasks.filter(
+    (t) => t.tasks?.status === TaskStatus.COMPLETED || t.tasks?.status === TaskStatus.CLOSED
+  );
   const completedThisMonth = completedTasks.filter((t) => {
     const d = new Date(t.tasks?.created_at || "");
     const now = new Date();
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   });
   const pendingTasks = tasks.filter(
-    (t) => t.tasks?.status === TaskStatus.ASSIGNED || t.tasks?.status === TaskStatus.AWAITING_REPORT
+    (t) => t.tasks?.status === TaskStatus.AWAITING_REPORT
   );
 
   const completionRate = tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
@@ -213,11 +222,21 @@ const AgentDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-l-4 border-l-gray-400 hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="text-gray-400 text-xs font-bold uppercase mb-1">Total Tasks</h4>
+              <p className="text-3xl font-black" style={{ color: "#2E3192" }}>{tasks.length}</p>
+            </div>
+            <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center text-xl">&#128203;</div>
+          </div>
+        </div>
+
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-l-4 border-l-[#2E3192] hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="text-gray-400 text-xs font-bold uppercase mb-1">Completed Tasks</h4>
+              <h4 className="text-gray-400 text-xs font-bold uppercase mb-1">Completed</h4>
               <p className="text-3xl font-black" style={{ color: "#2E3192" }}>{completedTasks.length}</p>
             </div>
             <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-xl">&#10003;</div>
@@ -227,16 +246,6 @@ const AgentDashboard: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-l-4 border-l-orange-500 hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="text-gray-400 text-xs font-bold uppercase mb-1">Pending Tasks</h4>
-              <p className="text-3xl font-black" style={{ color: "#2E3192" }}>{pendingTasks.length}</p>
-            </div>
-            <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center text-xl">&#9203;</div>
-          </div>
-        </div>
-
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-l-4 border-l-yellow-500 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
@@ -244,6 +253,16 @@ const AgentDashboard: React.FC = () => {
               <p className="text-3xl font-black" style={{ color: "#2E3192" }}>{activeTasks.length}</p>
             </div>
             <div className="w-12 h-12 bg-yellow-50 rounded-xl flex items-center justify-center text-xl">&#9889;</div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-l-4 border-l-orange-500 hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="text-gray-400 text-xs font-bold uppercase mb-1">Awaiting Report</h4>
+              <p className="text-3xl font-black" style={{ color: "#2E3192" }}>{pendingTasks.length}</p>
+            </div>
+            <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center text-xl">&#9203;</div>
           </div>
         </div>
       </div>
@@ -336,7 +355,7 @@ const AgentDashboard: React.FC = () => {
       {/* Active Tasks */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="p-6 border-b border-gray-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <h3 className="font-bold" style={{ color: "#2E3192" }}>Active Tasks</h3>
+          <h3 className="font-bold" style={{ color: "#2E3192" }}>My Tasks</h3>
           <div className="flex gap-3">
             <div className="flex items-center bg-gray-50 border border-gray-100 rounded-xl px-3 py-2">
               <span className="text-gray-400 mr-2 text-xs">&#128269;</span>
@@ -354,10 +373,16 @@ const AgentDashboard: React.FC = () => {
               className="px-3 py-2 bg-gray-50 border border-gray-100 rounded-xl text-xs font-bold text-gray-600 focus:outline-none cursor-pointer"
             >
               <option value="All">All Statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Pending Invoice">Pending Invoice</option>
+              <option value="Invoiced">Invoiced</option>
+              <option value="Payment Pending">Payment Pending</option>
+              <option value="Paid">Paid</option>
               <option value="Assigned">Assigned</option>
               <option value="In Progress">In Progress</option>
               <option value="Awaiting Report">Awaiting Report</option>
               <option value="Completed">Completed</option>
+              <option value="Closed">Closed</option>
             </select>
           </div>
         </div>
@@ -374,7 +399,7 @@ const AgentDashboard: React.FC = () => {
               const task = row.tasks;
               if (!task) return null;
               const colors = statusColors[task.status] || statusColors.Assigned;
-              const progress = task.status === TaskStatus.COMPLETED ? 100
+              const progress = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CLOSED ? 100
                 : task.status === TaskStatus.AWAITING_REPORT ? 80
                 : task.status === TaskStatus.IN_PROGRESS ? 50 : 10;
 
@@ -408,7 +433,7 @@ const AgentDashboard: React.FC = () => {
                   )}
 
                   <button
-                    onClick={() => navigate("/app/agent-tasks")}
+                    onClick={() => navigate(`/app/agent-tasks?task=${task.id}`)}
                     className="w-full py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-[#2E3192] hover:text-white hover:border-[#2E3192] transition-colors"
                   >
                     View Details

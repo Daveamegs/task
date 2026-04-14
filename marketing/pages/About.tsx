@@ -51,8 +51,32 @@ const About: React.FC = () => {
         </div>
       </section>
 
+      {/* Our Story */}
+      <section className="py-12 md:py-24 bg-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl font-bold brand-blue text-center mb-6">Our Story</h2>
+          <div className="text-gray-600 text-sm leading-relaxed space-y-4">
+            <p>
+              OneUs Global Services was born from a common frustration: the cost and time wasted travelling across states
+              to handle tasks that could be executed by a trusted person on the ground. Business owners flying to Lagos for
+              a document filing. Diaspora Nigerians unable to verify a property in Abuja. Families missing events because
+              of distance.
+            </p>
+            <p>
+              We built a platform to solve this. OneUs connects people who need tasks done remotely with vetted agents
+              who execute on the ground — with real-time tracking, photo-verified reports, and full accountability.
+              Every task is documented, every agent is vetted, and every outcome is reported with empirical evidence.
+            </p>
+            <p>
+              Today, we operate across all 36 states and the FCT, serving individuals, SMEs, and corporate organisations
+              who need reliable remote execution without the overhead of travel.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Vision & Mission */}
-      <section className="py-24 bg-white">
+      <section className="py-12 md:py-24 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-24">
             <div className="bg-[#2E3192] text-white p-10 rounded-3xl">
@@ -108,7 +132,7 @@ const About: React.FC = () => {
             OneUs for remote task execution.
           </p>
           <Link
-            to="/login"
+            to="/register"
             className="inline-block px-10 py-4 gradient-brand text-white rounded-full font-bold hover:shadow-2xl hover:scale-105 transition-all"
           >
             Get Started Now

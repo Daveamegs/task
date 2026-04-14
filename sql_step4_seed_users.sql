@@ -10,7 +10,7 @@ BEGIN
   INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
   VALUES (uuid_generate_v4(), v_id, json_build_object('sub',v_id,'email','adebayo.johnson@oneus.com','email_verified',true)::jsonb, 'email', v_id::text, now(), now(), now());
   INSERT INTO public.profiles (id, email, full_name, role, phone, status, location, created_at)
-  VALUES (v_id, 'adebayo.johnson@oneus.com', 'Adebayo Johnson', 'Customer', '+234 801 234 5678', 'active', 'Lagos', now()-interval '30 days');
+  VALUES (v_id, 'adebayo.johnson@oneus.com', 'Adebayo Johnson', 'Client', '+234 801 234 5678', 'active', 'Lagos', now()-interval '30 days');
   RAISE NOTICE 'Created: Adebayo Johnson (Client)';
 EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'Skipped Adebayo Johnson: %', SQLERRM;
@@ -25,7 +25,7 @@ BEGIN
   INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
   VALUES (uuid_generate_v4(), v_id, json_build_object('sub',v_id,'email','fatima.bello@oneus.com','email_verified',true)::jsonb, 'email', v_id::text, now(), now(), now());
   INSERT INTO public.profiles (id, email, full_name, role, phone, status, location, created_at)
-  VALUES (v_id, 'fatima.bello@oneus.com', 'Fatima Bello', 'Customer', '+234 802 345 6789', 'active', 'Abuja (FCT)', now()-interval '25 days');
+  VALUES (v_id, 'fatima.bello@oneus.com', 'Fatima Bello', 'Client', '+234 802 345 6789', 'active', 'Abuja (FCT)', now()-interval '25 days');
   RAISE NOTICE 'Created: Fatima Bello (Client)';
 EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'Skipped Fatima Bello: %', SQLERRM;
@@ -40,7 +40,7 @@ BEGIN
   INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
   VALUES (uuid_generate_v4(), v_id, json_build_object('sub',v_id,'email','chidi.okafor@oneus.com','email_verified',true)::jsonb, 'email', v_id::text, now(), now(), now());
   INSERT INTO public.profiles (id, email, full_name, role, phone, status, location, created_at)
-  VALUES (v_id, 'chidi.okafor@oneus.com', 'Chidi Okafor', 'Customer', '+234 803 456 7890', 'active', 'Rivers', now()-interval '20 days');
+  VALUES (v_id, 'chidi.okafor@oneus.com', 'Chidi Okafor', 'Client', '+234 803 456 7890', 'active', 'Rivers', now()-interval '20 days');
   RAISE NOTICE 'Created: Chidi Okafor (Client)';
 EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'Skipped Chidi Okafor: %', SQLERRM;
@@ -100,7 +100,7 @@ BEGIN
   INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
   VALUES (uuid_generate_v4(), v_id, json_build_object('sub',v_id,'email','grace.eze@oneus.com','email_verified',true)::jsonb, 'email', v_id::text, now(), now(), now());
   INSERT INTO public.profiles (id, email, full_name, role, phone, status, location, created_at)
-  VALUES (v_id, 'grace.eze@oneus.com', 'Grace Eze', 'Customer', '+234 807 890 1234', 'inactive', 'Lagos', now()-interval '90 days');
+  VALUES (v_id, 'grace.eze@oneus.com', 'Grace Eze', 'Client', '+234 807 890 1234', 'inactive', 'Lagos', now()-interval '90 days');
   RAISE NOTICE 'Created: Grace Eze (Client)';
 EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'Skipped Grace Eze: %', SQLERRM;

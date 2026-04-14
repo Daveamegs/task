@@ -15,6 +15,7 @@ const statusStyles: Record<string, string> = {
   // Generic statuses
   active: "bg-green-100 text-green-700",
   inactive: "bg-gray-100 text-gray-500",
+  draft: "bg-gray-100 text-gray-500",
   paid: "bg-green-100 text-green-700",
   unpaid: "bg-orange-100 text-orange-700",
   overdue: "bg-red-100 text-red-700",

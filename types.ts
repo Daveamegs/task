@@ -4,7 +4,7 @@ export enum UserRole {
   ADMIN = 'Admin',
   MANAGER = 'Manager',
   AGENT = 'Agent',
-  CLIENT = 'Customer'
+  CLIENT = 'Client'
 }
 
 export enum TaskStatus {

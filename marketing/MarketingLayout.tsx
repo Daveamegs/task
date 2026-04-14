@@ -1,9 +1,50 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
+import PageMeta from "../platform/components/PageMeta";
+
+const pageMeta: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "OneUs Global Services - Remote Execution Platform",
+    description: "OneUs Global Services is a remote execution platform for critical tasks, inspections, filings, and business operations across locations. Save time. Reduce cost. Maintain control.",
+  },
+  "/services": {
+    title: "Our Services",
+    description: "Remote errand execution, event representation, background checks, property visits, document procurement, and business advisory services across Nigeria.",
+  },
+  "/how-it-works": {
+    title: "How It Works",
+    description: "Submit a task, get invoiced, and receive a verified report from a vetted agent. OneUs handles remote execution in 3 simple steps.",
+  },
+  "/pricing": {
+    title: "Pricing",
+    description: "Transparent, task-based pricing for remote execution services. No subscriptions. Pay only for the tasks you need done.",
+  },
+  "/about": {
+    title: "About Us",
+    description: "OneUs Global Services connects people who need tasks done remotely with vetted agents who execute on the ground across Nigeria.",
+  },
+  "/contact": {
+    title: "Contact Us",
+    description: "Get in touch with OneUs Global Services. Reach our team for inquiries, partnerships, or support.",
+  },
+  "/terms": {
+    title: "Terms of Service",
+    description: "Terms and conditions for using the OneUs Global Services platform.",
+  },
+  "/privacy": {
+    title: "Privacy Policy",
+    description: "How OneUs Global Services collects, uses, and protects your personal information.",
+  },
+};
 
 const MarketingLayout: React.FC = () => {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   const navItems = [
     { name: "Home", path: "/" },
@@ -31,7 +72,7 @@ const MarketingLayout: React.FC = () => {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex space-x-8">
+          <nav className="hidden md:flex space-x-8" data-nav="desktop">
             {navItems.map((item) => (
               <Link
                 key={item.path}
@@ -47,7 +88,7 @@ const MarketingLayout: React.FC = () => {
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden md:flex items-center space-x-4" data-nav="desktop-cta">
             <Link
               to="/login"
               className="text-sm font-medium text-gray-700 hover:text-[#2E3192]"
@@ -55,52 +96,68 @@ const MarketingLayout: React.FC = () => {
               Login
             </Link>
             <Link
-              to="/login"
+              to="/register"
               className="px-5 py-2.5 bg-brand-blue text-white rounded-full text-sm font-semibold hover:opacity-90 transition-all"
             >
               Get Started
             </Link>
           </div>
 
-          {/* Mobile menu toggle */}
-          <button
-            className="md:hidden p-2 text-gray-600 hover:text-[#2E3192]"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* Mobile: CTA + hamburger */}
+          <div className="md:hidden flex items-center gap-2" data-nav="hamburger">
+            <Link
+              to="/login"
+              className="text-xs font-medium text-gray-600 hover:text-[#2E3192] px-3 py-2.5"
             >
-              {mobileMenuOpen ? (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              ) : (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              )}
-            </svg>
-          </button>
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="px-4 py-2.5 bg-brand-blue text-white rounded-full text-xs font-semibold hover:opacity-90 transition-all"
+            >
+              Get Started
+            </Link>
+            <button
+              className="p-2 text-gray-600 hover:text-[#2E3192]"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                {mobileMenuOpen ? (
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                ) : (
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                )}
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-3 animate-fade-in">
+          <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-3" data-nav="mobile-menu">
             {navItems.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`block text-sm font-medium py-2 ${
+                className={`block text-sm font-medium py-3 ${
                   location.pathname === item.path
                     ? "text-[#2E3192]"
                     : "text-gray-600"
@@ -109,28 +166,18 @@ const MarketingLayout: React.FC = () => {
                 {item.name}
               </Link>
             ))}
-            <div className="pt-4 border-t border-gray-100 space-y-3">
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block text-sm font-medium text-gray-700"
-              >
-                Login
-              </Link>
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block text-center px-5 py-2.5 bg-brand-blue text-white rounded-full text-sm font-semibold"
-              >
-                Get Started
-              </Link>
-            </div>
+            {/* Login/Get Started already visible in mobile header bar */}
           </div>
         )}
       </header>
 
       {/* Main Content */}
       <main className="flex-grow">
+        <PageMeta
+          title={pageMeta[location.pathname]?.title || "OneUs Global Services"}
+          description={pageMeta[location.pathname]?.description}
+          canonical={location.pathname}
+        />
         <Outlet />
       </main>
 
@@ -183,8 +230,12 @@ const MarketingLayout: React.FC = () => {
           <div>
             <h4 className="font-bold brand-blue mb-4">Legal & Social</h4>
             <ul className="space-y-2 text-sm text-gray-600 mb-4">
-              <li>Privacy Policy</li>
-              <li>Terms of Service</li>
+              <li>
+                <Link to="/privacy" className="hover:text-[#2E3192]">Privacy Policy</Link>
+              </li>
+              <li>
+                <Link to="/terms" className="hover:text-[#2E3192]">Terms of Service</Link>
+              </li>
             </ul>
             <div className="flex space-x-4">
               <a

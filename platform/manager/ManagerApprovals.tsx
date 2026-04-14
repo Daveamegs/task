@@ -42,22 +42,27 @@ const ManagerApprovals: React.FC = () => {
     Onboarding: "👤",
   };
 
-  const typeCounts = {
-    all: approvals.length,
-    Quote: approvals.filter((a) => a.type === "Quote").length,
-    Expense: approvals.filter((a) => a.type === "Expense").length,
-    Onboarding: approvals.filter((a) => a.type === "Onboarding").length,
-  };
-
-  const filtered = approvals.filter((a) => {
+  // Pre-filter by search + priority (shared across all tabs)
+  const baseFiltered = approvals.filter((a) => {
     const matchesSearch =
       !search ||
       a.title.toLowerCase().includes(search.toLowerCase()) ||
       a.description.toLowerCase().includes(search.toLowerCase());
     const matchesPriority =
       priorityFilter === "all" || a.priority === priorityFilter;
-    const matchesType = typeFilter === "all" || a.type === typeFilter;
-    return matchesSearch && matchesPriority && matchesType;
+    return matchesSearch && matchesPriority;
+  });
+
+  // Tab counts reflect current search + priority filters
+  const typeCounts = {
+    all: baseFiltered.length,
+    Quote: baseFiltered.filter((a) => a.type === "Quote").length,
+    Expense: baseFiltered.filter((a) => a.type === "Expense").length,
+    Onboarding: baseFiltered.filter((a) => a.type === "Onboarding").length,
+  };
+
+  const filtered = baseFiltered.filter((a) => {
+    return typeFilter === "all" || a.type === typeFilter;
   });
 
   const toggleSelect = (id: string) => {
@@ -178,55 +183,62 @@ const ManagerApprovals: React.FC = () => {
             <div
               key={item.id}
               onClick={() => navigate(getDetailsPath(item))}
-              className={`bg-white rounded-xl border border-gray-100 p-5 hover:shadow-md transition-all flex items-start gap-4 cursor-pointer ${
+              className={`bg-white rounded-xl border border-gray-100 p-5 hover:shadow-md transition-all cursor-pointer ${
                 selected.has(item.id) ? "ring-2 ring-[#2E3192]/30 bg-blue-50/20" : ""
               }`}
             >
-              <input
-                type="checkbox"
-                checked={selected.has(item.id)}
-                onChange={(e) => { e.stopPropagation(); toggleSelect(item.id); }}
-                className="mt-1 accent-[#2E3192]"
-              />
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={selected.has(item.id)}
+                  onChange={(e) => { e.stopPropagation(); toggleSelect(item.id); }}
+                  className="mt-1 accent-[#2E3192] flex-shrink-0"
+                />
 
-              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-lg flex-shrink-0">
-                {typeIcons[item.type] || "📋"}
-              </div>
-
-              <div className="flex-grow min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-bold text-gray-800">{item.title}</h3>
-                  {item.priority === "High" && (
-                    <span className="px-2 py-0.5 bg-red-100 text-red-600 text-[10px] font-bold rounded uppercase">
-                      High
-                    </span>
-                  )}
-                  <StatusBadge status={item.type} />
+                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-lg flex-shrink-0">
+                  {typeIcons[item.type] || "📋"}
                 </div>
-                <p className="text-xs text-gray-500 mt-1 truncate">{item.description}</p>
-                <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-400">
-                  {item.amount != null && (
-                    <span className="font-bold text-gray-700">
-                      ₦{item.amount.toLocaleString()}
-                    </span>
-                  )}
-                  <span>{timeAgo(item.created_at)}</span>
-                </div>
-              </div>
 
-              <div className="flex gap-2 flex-shrink-0">
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleApprove(item.id); }}
-                  className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-colors"
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={(e) => { e.stopPropagation(); navigate(getDetailsPath(item)); }}
-                  className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:bg-[#252780] transition-colors"
-                >
-                  {item.type === "Quote" ? "Create Quote" : item.type === "Expense" ? "Verify" : "Review"}
-                </button>
+                <div className="flex-grow min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 className="text-sm font-bold text-gray-800 truncate">{item.title}</h3>
+                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase flex-shrink-0 ${
+                      item.priority === "High"
+                        ? "bg-red-100 text-red-600"
+                        : "bg-gray-100 text-gray-500"
+                    }`}>
+                      {item.priority}
+                    </span>
+                    <span className="flex-shrink-0">
+                      <StatusBadge status={item.type} />
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 truncate">{item.description}</p>
+                  <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-400">
+                    {item.amount != null && (
+                      <span className="font-bold text-gray-700">
+                        &#8358;{item.amount.toLocaleString()}
+                      </span>
+                    )}
+                    <span>{timeAgo(item.created_at)}</span>
+                    <span className="text-gray-300">ID: {item.id.slice(0, 8).toUpperCase()}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 flex-shrink-0 ml-2">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleApprove(item.id); }}
+                    className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-colors"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); navigate(getDetailsPath(item)); }}
+                    className="px-3 py-1.5 bg-[#2E3192] text-white rounded-lg text-xs font-bold hover:bg-[#252780] transition-colors"
+                  >
+                    {item.type === "Quote" ? "Create Quote" : item.type === "Expense" ? "Verify" : "Review"}
+                  </button>
+                </div>
               </div>
             </div>
           ))}

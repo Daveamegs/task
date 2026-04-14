@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabaseAdmin } from "../../lib/supabase";
 import AdminStatsCard from "../components/AdminStatsCard";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
@@ -19,9 +19,9 @@ const PAGE_SIZE = 10;
 
 /** Fetch all users with role = "Manager" plus their task / agent stats */
 const getAllManagers = async (): Promise<ManagerRow[]> => {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("profiles")
-    .select("id, full_name, email, location, status")
+    .select("id, full_name, email, role")
     .eq("role", "Manager");
 
   if (error) {
@@ -45,13 +45,13 @@ const getAllManagers = async (): Promise<ManagerRow[]> => {
   const managerIds = managers.map((m) => m.id);
 
   // Fetch task assignments where manager_id matches
-  const { data: assignments } = await supabase
+  const { data: assignments } = await supabaseAdmin
     .from("task_assignments")
     .select("task_id, agent_id, manager_id")
     .in("manager_id", managerIds);
 
   // Fetch tasks to compute active / completed counts
-  const { data: allTasks } = await supabase
+  const { data: allTasks } = await supabaseAdmin
     .from("tasks")
     .select("id, status");
 
@@ -147,14 +147,14 @@ const ManagerManagement: React.FC = () => {
     setViewManager(manager);
 
     // Fetch tasks assigned through this manager
-    const { data: assignments } = await supabase
+    const { data: assignments } = await supabaseAdmin
       .from("task_assignments")
       .select("task_id, agent_id")
       .eq("manager_id", manager.id);
 
     if (assignments && assignments.length > 0) {
       const taskIds = assignments.map((a: any) => a.task_id);
-      const { data: tasks } = await supabase
+      const { data: tasks } = await supabaseAdmin
         .from("tasks")
         .select("id, service_type, status, location, created_at")
         .in("id", taskIds)
@@ -164,7 +164,7 @@ const ManagerManagement: React.FC = () => {
 
       // Fetch agent profiles supervised by this manager
       const agentIds = [...new Set(assignments.map((a: any) => a.agent_id))];
-      const { data: agents } = await supabase
+      const { data: agents } = await supabaseAdmin
         .from("profiles")
         .select("id, full_name, email, location, status")
         .in("id", agentIds);

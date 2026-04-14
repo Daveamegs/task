@@ -110,3 +110,38 @@ body {
   gap: 1.5rem;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 }
+
+/*
+ * Critical mobile navigation fallback.
+ * These rules ensure the hamburger menu works even if Tailwind CDN
+ * fails to load (slow network, ad blocker, etc.).
+ */
+[data-nav="desktop"] {
+  display: none;
+}
+[data-nav="desktop-cta"] {
+  display: none;
+}
+[data-nav="hamburger"] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+[data-nav="mobile-menu"] {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  [data-nav="desktop"] {
+    display: flex;
+  }
+  [data-nav="desktop-cta"] {
+    display: flex;
+  }
+  [data-nav="hamburger"] {
+    display: none;
+  }
+  [data-nav="mobile-menu"] {
+    display: none;
+  }
+}

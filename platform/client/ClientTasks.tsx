@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
+import { useSearchParams } from "react-router-dom";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
 import TaskDetailModal from "../components/TaskDetailModal";
 import TaskForm from "../components/TaskForm";
@@ -48,6 +49,7 @@ const subStatusHints: Record<string, string> = {
 const PAGE_SIZE = 10;
 
 const ClientTasks: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -61,7 +63,7 @@ const ClientTasks: React.FC = () => {
   const loadTasks = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { data } = await supabase
+    const { data } = await supabaseAdmin
       .from("tasks")
       .select("*")
       .eq("client_id", user.id)
@@ -78,6 +80,15 @@ const ClientTasks: React.FC = () => {
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
+
+  // Auto-open task from notification ?task= param
+  useEffect(() => {
+    const taskId = searchParams.get("task");
+    if (taskId && tasks.length > 0 && !selectedTask) {
+      const match = tasks.find((t) => t.id === taskId);
+      if (match) setSelectedTask(match);
+    }
+  }, [searchParams, tasks]);
 
   const filtered = useMemo(() => {
     return tasks

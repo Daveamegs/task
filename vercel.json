@@ -1,4 +1,140 @@
 {
+    "headers": [
+        {
+            "source": "/contact-requests/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+                { "key": "Cache-Control", "value": "no-store" }
+            ]
+        },
+        {
+            "source": "/app/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/login",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/register",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/product-category/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/wp-content/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/wp-admin/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/feed/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/author/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/tag/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        },
+        {
+            "source": "/category/(.*)",
+            "headers": [
+                { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+            ]
+        }
+    ],
+    "redirects": [
+        {
+            "source": "/contact-requests/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/contact-requests",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/product-category/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/product-category",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/wp-content/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/wp-admin/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/wp-includes/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/wp-login.php",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/xmlrpc.php",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/feed/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/author/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/tag/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        },
+        {
+            "source": "/category/:path*",
+            "destination": "/gone",
+            "statusCode": 410
+        }
+    ],
     "rewrites": [
         {
             "source": "/(.*)",
