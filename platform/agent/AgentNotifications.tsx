@@ -25,6 +25,7 @@ const typeConfig: Record<string, { icon: string; iconBg: string; iconColor: stri
   report: { icon: "&#128196;", iconBg: "bg-indigo-50", iconColor: "text-indigo-600" },
   system: { icon: "&#128276;", iconBg: "bg-gray-50", iconColor: "text-gray-500" },
   assignment: { icon: "&#128203;", iconBg: "bg-purple-50", iconColor: "text-purple-600" },
+  document: { icon: "&#128196;", iconBg: "bg-teal-50", iconColor: "text-teal-600" },
 };
 
 const AgentNotifications: React.FC = () => {
@@ -235,7 +236,11 @@ const AgentNotifications: React.FC = () => {
                   supabaseAdmin.from(table).update({ is_read: true }).eq("id", notif.id);
                   setNotifications((prev) => prev.map((n) => n.id === notif.id ? { ...n, is_read: true } : n));
                 }
-                navigate(notif.task_id ? `/app/agent-tasks?task=${notif.task_id}` : "/app/agent-tasks");
+                navigate(
+                  notif.type === "document" ? "/app/agent-documents" :
+                  notif.task_id ? `/app/agent-tasks?task=${notif.task_id}` :
+                  "/app/agent-tasks"
+                );
               }}
               className={`bg-white p-4 rounded-2xl border shadow-sm hover:shadow-md transition-all flex gap-4 items-start cursor-pointer ${
                 !notif.is_read
@@ -259,12 +264,19 @@ const AgentNotifications: React.FC = () => {
                       {notif.title}
                     </p>
                     {notif.description && (
-                      <p
-                        className={`text-xs text-gray-500 mt-0.5 cursor-pointer ${expandedId === notif.id ? "" : "line-clamp-2"}`}
-                        onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
-                      >
-                        {notif.description}
-                      </p>
+                      <div className="mt-0.5">
+                        <p className={`text-xs text-gray-500 ${expandedId === notif.id ? "" : "line-clamp-2"}`}>
+                          {notif.description}
+                        </p>
+                        {notif.description.length > 80 && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
+                            className="text-[10px] font-bold text-[#2E3192] hover:underline mt-0.5"
+                          >
+                            {expandedId === notif.id ? "Show less ↑" : "Show more ↓"}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">

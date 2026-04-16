@@ -57,7 +57,7 @@ export interface Invoice {
   base_fee?: number;
   logistics_fee?: number;
   admin_note?: string;
-  status: 'paid' | 'unpaid' | 'overdue';
+  status: 'draft' | 'unpaid' | 'pending_payment' | 'overdue' | 'paid';
   issued_at: string;
   due_date?: string;
 }
@@ -137,7 +137,7 @@ export interface ApprovalItem {
   id: string;
   title: string;
   type: 'Quote' | 'Expense' | 'Onboarding';
-  priority: 'High' | 'Normal';
+  priority: 'High' | 'Medium' | 'Low';
   description: string;
   amount?: number;
   task_id?: string;

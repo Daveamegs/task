@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
 import AgentTaskDetail from "./AgentTaskDetail";
@@ -51,6 +51,7 @@ const progressMap: Record<string, number> = {
 
 const AgentTasks: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<AgentTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -96,7 +97,7 @@ const AgentTasks: React.FC = () => {
     if (taskId && !selectedTaskId) {
       setSelectedTaskId(taskId);
     }
-  }, [searchParams]);
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = tasks.filter((t) => {
     if (!t.tasks) return false;
@@ -122,7 +123,12 @@ const AgentTasks: React.FC = () => {
     return (
       <AgentTaskDetail
         taskId={selectedTaskId}
-        onBack={() => { setSelectedTaskId(null); loadTasks(); }}
+        onBack={() => {
+          setSelectedTaskId(null);
+          // Clear ?task= param from URL so useEffect doesn't re-open the modal
+          navigate("/app/agent-tasks", { replace: true });
+          loadTasks();
+        }}
       />
     );
   }

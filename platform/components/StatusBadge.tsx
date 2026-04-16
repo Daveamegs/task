@@ -20,6 +20,7 @@ const statusStyles: Record<string, string> = {
   unpaid: "bg-orange-100 text-orange-700",
   overdue: "bg-red-100 text-red-700",
   pending: "bg-orange-100 text-orange-700",
+  pending_payment: "bg-amber-100 text-amber-700",
   verified: "bg-green-100 text-green-700",
   rejected: "bg-red-100 text-red-700",
   available: "bg-green-100 text-green-700",
@@ -42,6 +43,7 @@ const pulseStatuses = new Set([
   "Payment Pending",
   "unpaid",
   "pending",
+  "pending_payment",
 ]);
 
 const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = "" }) => {
@@ -53,7 +55,7 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = "" }) => 
         shouldPulse ? "animate-pulse" : ""
       } ${className}`}
     >
-      {status}
+      {status === "pending_payment" ? "Pending Payment" : status}
     </span>
   );
 };

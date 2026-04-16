@@ -307,8 +307,9 @@ const ManagerDashboard: React.FC = () => {
             {alerts.map((alert) => (
               <div
                 key={alert.id}
-                className={`flex items-start gap-3 p-3 rounded-xl transition-colors ${
-                  alert.is_critical ? "bg-red-50/50" : "hover:bg-gray-50"
+                onClick={() => navigate("/app/manager-notifications")}
+                className={`flex items-start gap-3 p-3 rounded-xl transition-colors cursor-pointer ${
+                  alert.is_critical ? "bg-red-50/50 hover:bg-red-100/50" : "hover:bg-gray-50"
                 }`}
               >
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
@@ -352,7 +353,8 @@ const ManagerDashboard: React.FC = () => {
             {approvals.slice(0, 4).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors"
+                onClick={() => navigate("/app/approvals")}
+                className="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-sm flex-shrink-0">
                   {item.type === "Quote" ? "&#128176;" : item.type === "Expense" ? "&#129534;" : "&#128100;"}

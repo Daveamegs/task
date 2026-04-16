@@ -3,7 +3,10 @@
     "allow": [
       "Bash(curl -s -X POST \"https://nwcsfufjndnurfzywjma.supabase.co/auth/v1/signup\" -H \"apikey: sb_publishable_o4FpTyEhb40-_BUpTcdX5A_y-PmvPjU\" -H \"Content-Type: application/json\" -d \"{\"\"email\"\":\"\"agent@oneusglobal.com\"\",\"\"password\"\":\"\"Agent@123\"\"}\")",
       "Bash(curl -s -X POST \"https://nwcsfufjndnurfzywjma.supabase.co/auth/v1/signup\" -H \"apikey: sb_publishable_o4FpTyEhb40-_BUpTcdX5A_y-PmvPjU\" -H \"Content-Type: application/json\" -d \"{\"\"email\"\":\"\"manager@oneusglobal.com\"\",\"\"password\"\":\"\"Manager@123\"\"}\")",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(npx vite:*)",
+      "Bash(git config:*)",
+      "Bash(gh api:*)"
     ]
   }
 }

@@ -87,8 +87,9 @@
         </a>
     </div>
 
-    <p class="mt-12 text-xs text-gray-400">OneUs Global Services &copy; 2024</p>
+    <p class="mt-12 text-xs text-gray-400">OneUs Global Services &copy; <span id="copy-yr"></span></p>
 
+<script>document.querySelectorAll("#copy-yr").forEach(function(el){el.textContent=new Date().getFullYear();});</script>
 </body>
 
 </html>

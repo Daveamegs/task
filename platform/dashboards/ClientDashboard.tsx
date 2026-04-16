@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { TaskStatus, StatusHistoryEntry } from "../../types";
 import TaskForm from "../components/TaskForm";
 import TaskDetailModal from "../components/TaskDetailModal";
@@ -95,6 +95,7 @@ const notifConfig: Record<string, { title: string; icon: string; iconBg: string;
 };
 
 const ClientDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -334,7 +335,7 @@ const ClientDashboard: React.FC = () => {
               </div>
             )}
             {recentAlerts.map((notif, i) => (
-              <div key={i} className="flex gap-3 items-start p-3 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer">
+              <div key={i} onClick={() => navigate(`/app/tasks?task=${notif.taskId}`)} className="flex gap-3 items-start p-3 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer">
                 <div className={`w-8 h-8 rounded-lg ${notif.iconBg} ${notif.iconColor} flex items-center justify-center text-xs font-bold shrink-0`}>
                   {notif.icon}
                 </div>

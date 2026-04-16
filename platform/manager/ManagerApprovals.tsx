@@ -144,7 +144,8 @@ const ManagerApprovals: React.FC = () => {
         >
           <option value="all">All Priorities</option>
           <option value="High">High</option>
-          <option value="Normal">Normal</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
         </select>
       </div>
 
@@ -205,6 +206,8 @@ const ManagerApprovals: React.FC = () => {
                     <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase flex-shrink-0 ${
                       item.priority === "High"
                         ? "bg-red-100 text-red-600"
+                        : item.priority === "Medium"
+                        ? "bg-yellow-100 text-yellow-700"
                         : "bg-gray-100 text-gray-500"
                     }`}>
                       {item.priority}

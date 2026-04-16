@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from "react";
-import { isRateLimited, recordSubmission, isHoneypotFilled, recordFormLoad, isSubmittedTooFast } from "../../lib/antispam";
+import { isRateLimited, recordSubmission, isHoneypotFilled, recordFormLoad, isSubmittedTooFast, generateMathChallenge, validateMathChallenge } from "../../lib/antispam";
 
 const Contact: React.FC = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [mathChallenge, setMathChallenge] = useState<{ question: string; answer: number }>({ question: "", answer: 0 });
+  const [mathAnswer, setMathAnswer] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
 
-  // Record form load time for timing-based bot detection
+  // Record form load time and generate math challenge on mount
   useEffect(() => {
     recordFormLoad();
+    setMathChallenge(generateMathChallenge());
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -39,6 +42,18 @@ const Contact: React.FC = () => {
 
     if (!name.trim() || !email.trim() || !message.trim()) {
       setError("Please fill all fields.");
+      return;
+    }
+
+    if (message.trim().length < 20) {
+      setError("Message must be at least 20 characters.");
+      return;
+    }
+
+    if (!validateMathChallenge(mathAnswer, mathChallenge.answer)) {
+      setError("Incorrect answer to the verification question. Please try again.");
+      setMathChallenge(generateMathChallenge());
+      setMathAnswer("");
       return;
     }
 
@@ -178,6 +193,22 @@ const Contact: React.FC = () => {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                     ></textarea>
+                  </div>
+
+                  {/* Math challenge — stops automated bots without requiring external CAPTCHA */}
+                  <div>
+                    <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
+                      Verification: What is {mathChallenge.question}?
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2E3192] transition-all"
+                      placeholder="Enter your answer"
+                      value={mathAnswer}
+                      onChange={(e) => setMathAnswer(e.target.value)}
+                      autoComplete="off"
+                    />
                   </div>
 
                   {error && (

@@ -212,12 +212,19 @@ const ManagerNotifications: React.FC = () => {
                       {notif.title}
                     </p>
                     {notif.description && (
-                      <p
-                        className={`text-xs text-gray-500 mt-0.5 cursor-pointer ${expandedId === notif.id ? "" : "line-clamp-2"}`}
-                        onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
-                      >
-                        {notif.description}
-                      </p>
+                      <div className="mt-0.5">
+                        <p className={`text-xs text-gray-500 ${expandedId === notif.id ? "" : "line-clamp-2"}`}>
+                          {notif.description}
+                        </p>
+                        {notif.description.length > 80 && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === notif.id ? null : notif.id); }}
+                            className="text-[10px] font-bold text-[#2E3192] hover:underline mt-0.5"
+                          >
+                            {expandedId === notif.id ? "Show less ↑" : "Show more ↓"}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">

@@ -2,6 +2,8 @@ import React, { useEffect, useState, useMemo } from "react";
 import { supabaseAdmin } from "../../lib/supabase";
 import ConfirmModal from "../components/ConfirmModal";
 
+const TEST_NAME_PATTERNS = /\b(test|demo|sample|dummy|placeholder|fake|temp|tmp|foo|bar|baz|example|lorem|ipsum)\b/i;
+
 interface ServiceType {
   id: string;
   name: string;
@@ -20,6 +22,7 @@ const ServiceTypes: React.FC = () => {
   // icon column removed — not in DB schema
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ServiceType | null>(null);
+  const [saveError, setSaveError] = useState("");
 
   const loadServices = async () => {
     setLoading(true);
@@ -53,7 +56,16 @@ const ServiceTypes: React.FC = () => {
   }, [services]);
 
   const handleSave = async () => {
-    if (!formName.trim()) return;
+    setSaveError("");
+    if (!formName.trim()) {
+      setSaveError("Service name is required.");
+      return;
+    }
+
+    if (TEST_NAME_PATTERNS.test(formName.trim())) {
+      setSaveError(`"${formName.trim()}" looks like test/placeholder content and cannot be saved to production. Use a real service name.`);
+      return;
+    }
 
     if (editingId) {
       await supabaseAdmin
@@ -72,6 +84,7 @@ const ServiceTypes: React.FC = () => {
     setFormName("");
     setFormDesc("");
     setEditingId(null);
+    setSaveError("");
     loadServices();
   };
 
@@ -109,7 +122,7 @@ const ServiceTypes: React.FC = () => {
             setEditingId(null);
             setFormName("");
             setFormDesc("");
-            setFormIcon("");
+            setSaveError("");
             setShowForm(true);
           }}
           className="px-5 py-2.5 bg-[#2E3192] text-white rounded-xl text-sm font-bold hover:opacity-90"
@@ -141,6 +154,21 @@ const ServiceTypes: React.FC = () => {
           <p className="text-2xl font-black text-gray-400">{stats.inactive}</p>
         </div>
       </div>
+
+      {/* Warning: test/placeholder services detected in database */}
+      {services.filter((s) => TEST_NAME_PATTERNS.test(s.name)).length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl px-6 py-4 flex items-start gap-3">
+          <span className="text-red-500 text-lg flex-shrink-0">⚠</span>
+          <div>
+            <p className="text-sm font-bold text-red-700 mb-1">Test/placeholder content detected</p>
+            <p className="text-xs text-red-600">
+              The following service types appear to be test data and should be deleted before going live:{" "}
+              <strong>{services.filter((s) => TEST_NAME_PATTERNS.test(s.name)).map((s) => `"${s.name}"`).join(", ")}</strong>.
+              Delete them using the Delete button in the table below.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Form */}
       {showForm && (
@@ -174,6 +202,11 @@ const ServiceTypes: React.FC = () => {
               />
             </div>
           </div>
+          {saveError && (
+            <p className="text-red-600 text-xs font-bold mb-3 bg-red-50 border border-red-100 rounded-xl px-4 py-2">
+              ⚠ {saveError}
+            </p>
+          )}
           <div className="flex gap-3">
             <button
               onClick={handleSave}
@@ -185,6 +218,7 @@ const ServiceTypes: React.FC = () => {
               onClick={() => {
                 setShowForm(false);
                 setEditingId(null);
+                setSaveError("");
               }}
               className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200"
             >

@@ -191,6 +191,7 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
         if (t === "assignment") return "/app/assignments";
         return `/app/manage-tasks${taskParam}`;
       case UserRole.AGENT:
+        if (t === "document") return "/app/agent-documents";
         return `/app/agent-tasks${taskParam}`;
       default:
         return "/app";
@@ -272,12 +273,19 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ userRole })
                     {n.title}
                   </p>
                   {n.description && (
-                    <p
-                      className={`text-[10px] text-gray-500 mt-0.5 cursor-pointer ${expandedId === n.id ? "" : "line-clamp-2"}`}
-                      onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === n.id ? null : n.id); }}
-                    >
-                      {n.description}
-                    </p>
+                    <div className="mt-0.5">
+                      <p className={`text-[10px] text-gray-500 ${expandedId === n.id ? "" : "line-clamp-2"}`}>
+                        {n.description}
+                      </p>
+                      {n.description.length > 80 && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === n.id ? null : n.id); }}
+                          className="text-[9px] font-bold text-[#2E3192] hover:underline mt-0.5"
+                        >
+                          {expandedId === n.id ? "Show less ↑" : "Show more ↓"}
+                        </button>
+                      )}
+                    </div>
                   )}
                   <div className="flex items-center justify-between mt-1">
                     <p className="text-[10px] text-gray-400">{timeAgo(n.created_at)}</p>

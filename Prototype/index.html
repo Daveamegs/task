@@ -356,7 +356,7 @@
             </div>
 
             <div class="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-                <p class="text-gray-500 text-sm">&copy; 2024 OneUs Global Services. All rights reserved.</p>
+                <p class="text-gray-500 text-sm">&copy; <span id="copy-yr"></span> OneUs Global Services. All rights reserved.</p>
                 <div class="flex space-x-6 mt-4 md:mt-0 text-sm text-gray-500">
                     <a href="#" class="hover:text-white">Privacy Policy</a>
                     <a href="#" class="hover:text-white">Terms of Service</a>
@@ -373,6 +373,7 @@
             menu.classList.toggle("hidden");
         });
     </script>
+<script>document.querySelectorAll("#copy-yr").forEach(function(el){el.textContent=new Date().getFullYear();});</script>
 </body>
 
 </html>

@@ -108,6 +108,7 @@ const PlatformLayout: React.FC<PlatformLayoutProps> = ({ user, onLogout }) => {
         ...baseItems,
         { name: "My Tasks", path: "/app/agent-tasks", icon: "🏃" },
         { name: "Notifications", path: "/app/agent-notifications", icon: "🔔" },
+        { name: "My Documents", path: "/app/agent-documents", icon: "📄" },
         { name: "My Profile", path: "/app/agent-profile", icon: "👤" },
         ...footerItems,
       ];

@@ -417,12 +417,12 @@ const AdminDashboard: React.FC = () => {
             <h3 className="font-bold text-sm" style={{ color: "#2E3192" }}>
               Recent Alerts
             </h3>
-            <a
-              href="/app/notifications-admin"
+            <button
+              onClick={() => navigate("/app/notifications-admin")}
               className="text-xs font-bold text-[#2E3192] hover:underline"
             >
               View All
-            </a>
+            </button>
           </div>
           <div className="divide-y divide-gray-50">
             {notifications.map((n) => (

@@ -24,20 +24,25 @@ const Home: React.FC = () => {
             <strong> Save time. Reduce cost. Maintain control.</strong>
           </p>
           <div
-            className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 justify-center animate-fade-in"
+            className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-6 justify-center animate-fade-in"
             style={{ animationDelay: "0.2s" }}
           >
+            {/* Primary CTA — dominant gradient pill */}
             <Link
               to="/register"
-              className="px-9 py-4 gradient-brand text-white rounded-full text-lg font-bold shadow-lg shadow-blue-900/20 hover:shadow-xl hover:scale-[1.02] transition-all text-center"
+              className="px-10 py-4 gradient-brand text-white rounded-full text-lg font-bold shadow-lg shadow-blue-900/20 hover:shadow-xl hover:scale-[1.02] transition-all text-center"
             >
               Get Started Free
             </Link>
+            {/* Secondary CTA — text-only with arrow, clearly subordinate */}
             <Link
               to="/how-it-works"
-              className="px-8 py-4 bg-white text-[#2E3192] border border-gray-200 rounded-full text-lg font-medium hover:border-[#2E3192] transition-all text-center"
+              className="inline-flex items-center gap-2 text-base font-medium text-gray-500 hover:text-[#2E3192] transition-colors"
             >
               See How It Works
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
             </Link>
           </div>
 
@@ -167,8 +172,7 @@ const Home: React.FC = () => {
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg transition-all text-center">
               <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
                 <svg className="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                 </svg>
               </div>
               <h3 className="text-lg font-bold brand-blue mb-2">Empirical Evidence</h3>
@@ -181,7 +185,7 @@ const Home: React.FC = () => {
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg transition-all text-center">
               <div className="w-14 h-14 bg-purple-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
                 <svg className="w-7 h-7 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
               </div>
               <h3 className="text-lg font-bold brand-blue mb-2">Secure & Trackable</h3>
@@ -190,11 +194,11 @@ const Home: React.FC = () => {
               </p>
             </div>
 
-            {/* 4. Strategic Design */}
+            {/* 4. Strategic Precision */}
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg transition-all text-center">
               <div className="w-14 h-14 bg-orange-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
                 <svg className="w-7 h-7 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                 </svg>
               </div>
               <h3 className="text-lg font-bold brand-blue mb-2">Strategic Precision</h3>
@@ -288,7 +292,7 @@ const Home: React.FC = () => {
             </p>
             <Link
               to="/pricing"
-              className="inline-flex items-center gap-2 px-8 py-3 bg-[#4ade80] text-white rounded-lg font-bold hover:bg-[#22c55e] transition-all"
+              className="inline-flex items-center gap-2 px-8 py-3 border-2 border-[#2E3192] text-[#2E3192] rounded-lg font-bold hover:bg-[#2E3192] hover:text-white transition-all"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -385,26 +389,29 @@ const Home: React.FC = () => {
       </section>
 
       {/* CTA */}
-      <section className="py-12 md:py-24 bg-white text-center">
+      <section className="py-12 md:py-24 bg-[#2E3192] text-center">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="text-3xl font-bold brand-blue mb-4">
+          <h2 className="text-3xl font-bold text-white mb-4">
             Stop moving people. Start moving execution.
           </h2>
-          <p className="text-gray-500 mb-8">Join hundreds of businesses and individuals using OneUs to get things done remotely.</p>
-          <div className="flex flex-col items-center gap-4">
+          <p className="text-white/70 mb-10">Join hundreds of businesses and individuals using OneUs to get things done remotely.</p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            {/* Primary */}
             <Link
               to="/register"
-              className="inline-block px-12 py-5 gradient-brand text-white rounded-full text-xl font-bold shadow-lg shadow-blue-900/20 hover:shadow-2xl hover:scale-[1.02] transition-all"
+              className="px-10 py-4 bg-white text-[#2E3192] rounded-full text-lg font-bold shadow-lg hover:shadow-2xl hover:scale-[1.02] transition-all"
             >
-              Create Free Account
+              Get Started Free
             </Link>
+            {/* Secondary — clearly lighter, agent path */}
             <Link
               to="/register?role=agent"
-              className="inline-block text-sm font-medium text-gray-500 hover:text-green-600 transition-colors"
+              className="px-10 py-4 border-2 border-white/40 text-white rounded-full text-lg font-semibold hover:border-white hover:bg-white/10 transition-all"
             >
-              Interested in becoming an agent? <span className="font-bold underline">Apply here</span>
+              Apply as Agent
             </Link>
           </div>
+          <p className="text-white/40 text-xs mt-6">No credit card required &middot; Free to sign up</p>
         </div>
       </section>
     </div>

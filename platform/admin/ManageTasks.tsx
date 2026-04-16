@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import StatusBadge from "../components/StatusBadge";
 import Pagination from "../components/Pagination";
@@ -39,6 +39,7 @@ const PAGE_SIZE = 10;
 
 const ManageTasks: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const initialTab = searchParams.get("tab") || "All";
@@ -505,9 +506,13 @@ const ManageTasks: React.FC = () => {
       {detailTask && (
         <TaskDetailAdmin
           task={detailTask}
-          onClose={() => setDetailTask(null)}
+          onClose={() => {
+            setDetailTask(null);
+            navigate("/app/manage-tasks", { replace: true });
+          }}
           onStatusChange={() => {
             setDetailTask(null);
+            navigate("/app/manage-tasks", { replace: true });
             loadData();
           }}
           readOnly={detailReadOnly}

@@ -118,7 +118,7 @@ const InvoiceManagement: React.FC = () => {
     const paid = invoices
       .filter((i) => i.status === "paid")
       .reduce((s, i) => s + i.amount, 0);
-    const unpaid = invoices.filter((i) => i.status === "unpaid").length;
+    const unpaid = invoices.filter((i) => i.status === "unpaid" || i.status === "pending_payment").length;
     const overdue = invoices.filter((i) => i.status === "overdue").length;
     const draft = invoices.filter((i) => i.status === "draft").length;
     return { total, paid, unpaid, overdue, draft };
@@ -278,10 +278,11 @@ const InvoiceManagement: React.FC = () => {
               className="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-lg text-sm focus:outline-none focus:border-[#2E3192]"
             >
               <option value="">All Statuses</option>
-              <option value="unpaid">Unpaid</option>
-              <option value="paid">Paid</option>
-              <option value="overdue">Overdue</option>
               <option value="draft">Draft</option>
+              <option value="unpaid">Unpaid</option>
+              <option value="pending_payment">Pending Payment</option>
+              <option value="overdue">Overdue</option>
+              <option value="paid">Paid</option>
             </select>
           </div>
         </div>

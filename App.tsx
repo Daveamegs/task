@@ -46,6 +46,8 @@ import ClientReports from "./platform/client/ClientReports";
 
 import AgentTasks from "./platform/agent/AgentTasks";
 import AgentNotifications from "./platform/agent/AgentNotifications";
+import AgentProfile from "./platform/agent/AgentProfile";
+import AgentDocuments from "./platform/agent/AgentDocuments";
 
 import ManagerTeam from "./platform/manager/ManagerTeam";
 import ManagerAssignments from "./platform/manager/ManagerAssignments";
@@ -216,7 +218,7 @@ const App: React.FC = () => {
         {/* Isolated internal login routes — not linked from public pages */}
         <Route path="/admin/login" element={<Login onLogin={handleLogin} portalType="admin" />} />
         <Route path="/manager/login" element={<Login onLogin={handleLogin} portalType="manager" />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/register" element={<Register onLogin={handleLogin} />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -266,7 +268,8 @@ const App: React.FC = () => {
           {/* ========== AGENT ROUTES ========== */}
           <Route path="agent-tasks" element={<AgentTasks />} />
           <Route path="agent-notifications" element={<AgentNotifications />} />
-          <Route path="agent-profile" element={<ClientProfile />} />
+          <Route path="agent-documents" element={<AgentDocuments />} />
+          <Route path="agent-profile" element={<AgentProfile />} />
 
           {/* ========== ADMIN ROUTES ========== */}
           <Route path="manage-tasks" element={<ManageTasks />} />

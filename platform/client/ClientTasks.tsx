@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { TaskStatus } from "../../types";
 import TaskDetailModal from "../components/TaskDetailModal";
@@ -50,6 +50,7 @@ const PAGE_SIZE = 10;
 
 const ClientTasks: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -286,8 +287,17 @@ const ClientTasks: React.FC = () => {
       {selectedTask && (
         <TaskDetailModal
           task={selectedTask}
-          onClose={() => { setSelectedTask(null); loadTasks(); }}
-          onContinueDraft={() => { setSelectedTask(null); setIsTaskFormOpen(true); }}
+          onClose={() => {
+            setSelectedTask(null);
+            // Clear ?task= param so useEffect doesn't re-open the modal
+            navigate("/app/tasks", { replace: true });
+            loadTasks();
+          }}
+          onContinueDraft={() => {
+            setSelectedTask(null);
+            navigate("/app/tasks", { replace: true });
+            setIsTaskFormOpen(true);
+          }}
         />
       )}
       {isTaskFormOpen && (

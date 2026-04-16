@@ -15,6 +15,25 @@ interface AgentRow {
   rating: number;
 }
 
+interface AgentDoc {
+  id: string;
+  document_type: string;
+  document_name: string;
+  file_url: string;
+  status: "pending" | "verified" | "rejected";
+  rejection_reason: string | null;
+  uploaded_at: string;
+}
+
+const DOC_TYPE_LABELS: Record<string, string> = {
+  national_id: "National ID Card",
+  passport: "International Passport",
+  driving_license: "Driver's License",
+  certificate: "Professional Certificate",
+  utility_bill: "Utility Bill",
+  other: "Other Document",
+};
+
 const PAGE_SIZE = 10;
 
 const AgentManagement: React.FC = () => {
@@ -26,6 +45,13 @@ const AgentManagement: React.FC = () => {
   // Detail modal
   const [viewAgent, setViewAgent] = useState<AgentRow | null>(null);
   const [agentTasks, setAgentTasks] = useState<any[]>([]);
+  const [modalTab, setModalTab] = useState<"tasks" | "documents">("tasks");
+  const [agentDocs, setAgentDocs] = useState<AgentDoc[]>([]);
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [docActionLoading, setDocActionLoading] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const loadAgents = async () => {
     setLoading(true);
@@ -115,6 +141,12 @@ const AgentManagement: React.FC = () => {
 
   const openAgentDetail = async (agent: AgentRow) => {
     setViewAgent(agent);
+    setModalTab("tasks");
+    setRejectingDocId(null);
+    setRejectReason("");
+    // Pre-load docs so the pending badge count shows immediately
+    loadAgentDocs(agent.id);
+
     const { data: assignments } = await supabaseAdmin
       .from("task_assignments")
       .select("task_id")
@@ -132,6 +164,71 @@ const AgentManagement: React.FC = () => {
     } else {
       setAgentTasks([]);
     }
+  };
+
+  const loadAgentDocs = async (agentId: string) => {
+    setDocsLoading(true);
+    const { data, error } = await supabaseAdmin
+      .from("agent_documents")
+      .select("*")
+      .eq("agent_id", agentId)
+      .order("uploaded_at", { ascending: false });
+    if (!error && data) setAgentDocs(data as AgentDoc[]);
+    setDocsLoading(false);
+  };
+
+  const handleSwitchTab = (tab: "tasks" | "documents") => {
+    setModalTab(tab);
+  };
+
+  const handleVerifyDoc = async (docId: string, agentId: string) => {
+    setDocActionLoading(true);
+    const { error } = await supabaseAdmin
+      .from("agent_documents")
+      .update({ status: "verified", verified_at: new Date().toISOString(), rejection_reason: null })
+      .eq("id", docId);
+
+    if (!error) {
+      // Notify agent
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: agentId,
+        title: "Document Verified ✅",
+        message: "Your document has been verified by our admin team. You now have priority task assignments.",
+        type: "document",
+        is_read: false,
+      });
+      setToast("Document verified successfully.");
+      await loadAgentDocs(agentId);
+    } else {
+      setToast("Error: " + error.message);
+    }
+    setDocActionLoading(false);
+  };
+
+  const handleRejectDoc = async (docId: string, agentId: string) => {
+    if (!rejectReason.trim()) return;
+    setDocActionLoading(true);
+    const { error } = await supabaseAdmin
+      .from("agent_documents")
+      .update({ status: "rejected", rejection_reason: rejectReason.trim() })
+      .eq("id", docId);
+
+    if (!error) {
+      await supabaseAdmin.from("client_notifications").insert({
+        user_id: agentId,
+        title: "Document Rejected ❌",
+        message: `Your document was rejected. Reason: ${rejectReason.trim()}. Please re-upload a valid document.`,
+        type: "document",
+        is_read: false,
+      });
+      setToast("Document rejected.");
+      setRejectingDocId(null);
+      setRejectReason("");
+      await loadAgentDocs(agentId);
+    } else {
+      setToast("Error: " + error.message);
+    }
+    setDocActionLoading(false);
   };
 
   return (
@@ -291,93 +388,187 @@ const AgentManagement: React.FC = () => {
       {viewAgent && (
         <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
+            {/* Header */}
             <div className="p-6 border-b border-gray-50 flex items-center justify-between sticky top-0 bg-white rounded-t-3xl z-10">
               <div className="flex items-center gap-3">
-                <div
-                  className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-lg font-bold"
-                  style={{ color: "#2E3192" }}
-                >
+                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-lg font-bold" style={{ color: "#2E3192" }}>
                   {viewAgent.full_name[0]}
                 </div>
                 <div>
-                  <h2
-                    className="text-lg font-bold"
-                    style={{ color: "#2E3192" }}
-                  >
-                    {viewAgent.full_name}
-                  </h2>
+                  <h2 className="text-lg font-bold" style={{ color: "#2E3192" }}>{viewAgent.full_name}</h2>
                   <p className="text-xs text-gray-400">{viewAgent.email}</p>
                 </div>
               </div>
-              <button
-                onClick={() => setViewAgent(null)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                &#10005;
-              </button>
+              <button onClick={() => setViewAgent(null)} className="text-gray-400 hover:text-gray-600">&#10005;</button>
             </div>
 
             <div className="p-6 space-y-6">
               {/* Stats */}
               <div className="grid grid-cols-3 gap-4">
                 <div className="bg-gray-50 rounded-xl p-4 text-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase">
-                    Location
-                  </p>
-                  <p className="text-sm font-bold text-gray-800">
-                    {viewAgent.location}
-                  </p>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">Location</p>
+                  <p className="text-sm font-bold text-gray-800">{viewAgent.location}</p>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-4 text-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase">
-                    Active Tasks
-                  </p>
-                  <p className="text-lg font-black text-orange-600">
-                    {viewAgent.active_tasks}
-                  </p>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">Active Tasks</p>
+                  <p className="text-lg font-black text-orange-600">{viewAgent.active_tasks}</p>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-4 text-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase">
-                    Completed
-                  </p>
-                  <p className="text-lg font-black text-green-600">
-                    {viewAgent.completed_tasks}
-                  </p>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">Completed</p>
+                  <p className="text-lg font-black text-green-600">{viewAgent.completed_tasks}</p>
                 </div>
               </div>
 
-              {/* Recent Tasks */}
-              <div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+              {/* Tabs */}
+              <div className="flex border-b border-gray-100">
+                <button
+                  onClick={() => handleSwitchTab("tasks")}
+                  className={`px-4 py-2 text-sm font-bold border-b-2 transition-colors ${modalTab === "tasks" ? "border-[#2E3192] text-[#2E3192]" : "border-transparent text-gray-400 hover:text-gray-600"}`}
+                >
                   Recent Tasks
-                </h4>
-                {agentTasks.length === 0 ? (
-                  <p className="text-sm text-gray-400 text-center py-4">
-                    No tasks assigned.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {agentTasks.map((t) => (
-                      <div
-                        key={t.id}
-                        className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
-                      >
-                        <div>
-                          <p className="text-sm font-bold text-gray-900">
-                            {t.service_type}
-                          </p>
-                          <p className="text-xs text-gray-400">
-                            {t.location}
-                          </p>
-                        </div>
-                        <StatusBadge status={t.status} />
-                      </div>
-                    ))}
-                  </div>
-                )}
+                </button>
+                <button
+                  onClick={() => handleSwitchTab("documents")}
+                  className={`px-4 py-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${modalTab === "documents" ? "border-[#2E3192] text-[#2E3192]" : "border-transparent text-gray-400 hover:text-gray-600"}`}
+                >
+                  Documents
+                  {agentDocs.filter(d => d.status === "pending").length > 0 && (
+                    <span className="bg-yellow-400 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                      {agentDocs.filter(d => d.status === "pending").length}
+                    </span>
+                  )}
+                </button>
               </div>
+
+              {/* Tab: Tasks */}
+              {modalTab === "tasks" && (
+                <div>
+                  {agentTasks.length === 0 ? (
+                    <p className="text-sm text-gray-400 text-center py-4">No tasks assigned.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {agentTasks.map((t) => (
+                        <div key={t.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                          <div>
+                            <p className="text-sm font-bold text-gray-900">{t.service_type}</p>
+                            <p className="text-xs text-gray-400">{t.location}</p>
+                          </div>
+                          <StatusBadge status={t.status} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Tab: Documents */}
+              {modalTab === "documents" && (
+                <div className="space-y-3">
+                  {docsLoading ? (
+                    <p className="text-sm text-gray-400 text-center py-6">Loading documents...</p>
+                  ) : agentDocs.length === 0 ? (
+                    <div className="text-center py-8 space-y-2">
+                      <p className="text-3xl">📂</p>
+                      <p className="text-sm font-bold text-gray-700">No documents uploaded</p>
+                      <p className="text-xs text-gray-400">This agent has not uploaded any documents yet.</p>
+                    </div>
+                  ) : (
+                    agentDocs.map((doc) => (
+                      <div key={doc.id} className={`border rounded-xl p-4 space-y-3 ${
+                        doc.status === "verified" ? "border-green-200 bg-green-50" :
+                        doc.status === "rejected" ? "border-red-200 bg-red-50" :
+                        "border-yellow-200 bg-yellow-50"
+                      }`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-bold text-gray-900 truncate">{doc.document_name}</p>
+                            <p className="text-xs text-gray-500">{DOC_TYPE_LABELS[doc.document_type] || doc.document_type}</p>
+                            <p className="text-xs text-gray-400 mt-0.5">
+                              Uploaded {new Date(doc.uploaded_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                            </p>
+                            {doc.status === "rejected" && doc.rejection_reason && (
+                              <p className="text-xs text-red-600 mt-1 font-medium">Reason: {doc.rejection_reason}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                              doc.status === "verified" ? "bg-green-100 text-green-700 border-green-200" :
+                              doc.status === "rejected" ? "bg-red-100 text-red-700 border-red-200" :
+                              "bg-yellow-100 text-yellow-700 border-yellow-200"
+                            }`}>
+                              {doc.status === "verified" ? "✅ Verified" : doc.status === "rejected" ? "❌ Rejected" : "⏳ Pending"}
+                            </span>
+                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer"
+                              className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="View document">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                              </svg>
+                            </a>
+                          </div>
+                        </div>
+
+                        {/* Action buttons for pending docs */}
+                        {doc.status === "pending" && (
+                          <div className="space-y-2">
+                            {rejectingDocId === doc.id ? (
+                              <div className="space-y-2">
+                                <input
+                                  type="text"
+                                  placeholder="Enter rejection reason..."
+                                  value={rejectReason}
+                                  onChange={(e) => setRejectReason(e.target.value)}
+                                  className="w-full border border-red-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-400"
+                                />
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => handleRejectDoc(doc.id, viewAgent.id)}
+                                    disabled={docActionLoading || !rejectReason.trim()}
+                                    className="flex-1 py-2 bg-red-600 text-white rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                                  >
+                                    {docActionLoading ? "Rejecting..." : "Confirm Reject"}
+                                  </button>
+                                  <button
+                                    onClick={() => { setRejectingDocId(null); setRejectReason(""); }}
+                                    className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleVerifyDoc(doc.id, viewAgent.id)}
+                                  disabled={docActionLoading}
+                                  className="flex-1 py-2 bg-green-600 text-white rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                                >
+                                  ✅ Verify
+                                </button>
+                                <button
+                                  onClick={() => setRejectingDocId(doc.id)}
+                                  className="flex-1 py-2 bg-red-500 text-white rounded-lg text-xs font-bold hover:opacity-90"
+                                >
+                                  ❌ Reject
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 bg-gray-900 text-white px-5 py-3 rounded-xl text-sm font-bold shadow-xl z-[200] animate-fade-in">
+          {toast}
+          <button onClick={() => setToast(null)} className="ml-4 text-white/60 hover:text-white">✕</button>
         </div>
       )}
     </div>

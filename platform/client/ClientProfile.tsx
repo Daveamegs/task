@@ -119,7 +119,7 @@ const ClientProfile: React.FC = () => {
     // Build update payload — only include fields that have values
     const updatePayload: Record<string, string> = { full_name: fullName };
     if (phoneNumber) updatePayload.phone_number = phoneNumber;
-    if (defaultLocation) updatePayload.default_location = defaultLocation;
+    // default_location excluded until DB migration adds the column
 
     // Try anon client first, fall back to admin
     const { error: e1 } = await supabase

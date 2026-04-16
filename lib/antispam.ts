@@ -1,7 +1,7 @@
 const RATE_LIMIT_KEY = "oneus_form_submissions";
-const MAX_SUBMISSIONS = 3;
+const MAX_SUBMISSIONS = 2;
 const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const MIN_FILL_TIME_MS = 800; // Minimum 800ms to fill a form (bots submit instantly, but autofill users need ~1-3s)
+const MIN_FILL_TIME_MS = 3000; // Minimum 3s to fill a form — bots submit near-instantly
 const FORM_LOAD_KEY = "oneus_form_load_time";
 
 interface SubmissionRecord {
@@ -57,4 +57,17 @@ export function isSubmittedTooFast(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Generate a simple addition challenge. Returns { question, answer }. */
+export function generateMathChallenge(): { question: string; answer: number } {
+  const a = Math.floor(Math.random() * 9) + 1;
+  const b = Math.floor(Math.random() * 9) + 1;
+  return { question: `${a} + ${b}`, answer: a + b };
+}
+
+/** Validate a user's answer against the expected answer. */
+export function validateMathChallenge(userAnswer: string, expected: number): boolean {
+  const parsed = parseInt(userAnswer.trim(), 10);
+  return !isNaN(parsed) && parsed === expected;
 }

@@ -17,7 +17,7 @@ const Reports: React.FC = () => {
         supabaseAdmin.from("tasks").select("id, service_type, status, created_at"),
         supabaseAdmin
           .from("payments")
-          .select("id, amount, status, created_at")
+          .select("id, status, created_at, invoice:invoice_id(amount)")
           .eq("status", "verified"),
         supabaseAdmin.from("profiles").select("id, created_at"),
       ]);
@@ -32,7 +32,7 @@ const Reports: React.FC = () => {
 
   const kpis = useMemo(() => {
     const totalRevenue = payments.reduce(
-      (s, p) => s + (p.amount || 0),
+      (s, p) => s + ((p as any).invoice?.amount || p.amount || 0),
       0
     );
     const completedTasks = tasks.filter(
@@ -89,7 +89,7 @@ const Reports: React.FC = () => {
         );
       });
       values.push(
-        monthPayments.reduce((s: number, p: any) => s + (p.amount || 0), 0)
+        monthPayments.reduce((s: number, p: any) => s + (p.invoice?.amount || p.amount || 0), 0)
       );
     }
 

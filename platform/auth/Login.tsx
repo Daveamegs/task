@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import PageMeta from "../components/PageMeta";
-import { supabase } from "../../lib/supabase";
+import { supabase, supabaseAdmin } from "../../lib/supabase";
 import { UserRole } from "../../types";
 
 const VALID_ROLES = new Set<string>(Object.values(UserRole));
@@ -39,7 +39,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
   const handleLogin = async () => {
     if (isLoading) return;
 
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setError("Please fill in all fields.");
       return;
     }
@@ -47,51 +47,101 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
     setIsLoading(true);
     setError("");
 
+    // ── Step 1: Sign in with Supabase Auth ───────────────────────────────
     const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim().toLowerCase(),
       password,
     });
 
     if (authError || !data.user) {
-      setError(authError?.message || "Login failed");
+      const msg = authError?.message || "Login failed";
+      if (
+        msg.toLowerCase().includes("invalid login") ||
+        msg.toLowerCase().includes("invalid credentials") ||
+        msg.toLowerCase().includes("invalid email or password")
+      ) {
+        setError("Incorrect email or password. Please try again.");
+      } else if (msg.toLowerCase().includes("email not confirmed")) {
+        setError("Please confirm your email address before logging in. Check your inbox.");
+      } else {
+        setError(msg);
+      }
       setIsLoading(false);
       return;
     }
 
-    const { data: profile, error: profileError } = await supabase
+    // ── Step 2: Fetch profile (anon client, falls back to admin) ─────────
+    let profile: { role: string } | null = null;
+
+    const { data: anonProfile, error: anonProfileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", data.user.id)
       .single();
 
-    if (profileError || !profile) {
-      setError("Profile not found. Contact admin.");
+    if (anonProfile) {
+      profile = anonProfile;
+    } else {
+      // Anon client failed (RLS blocking or profile doesn't exist yet) — try admin
+      const { data: adminProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .single();
+      profile = adminProfile;
+    }
+
+    if (!profile) {
+      // Profile doesn't exist — this is an orphaned auth account
+      // Sign them out to avoid a broken half-logged-in state
+      await supabase.auth.signOut().catch(() => {});
+      setError("Account setup is incomplete. Please register again or contact support.");
       setIsLoading(false);
       return;
     }
 
+    // ── Step 3: Validate role ────────────────────────────────────────────
+    // Normalize legacy and case variations
+    let normalizedRole = profile.role;
+    if (normalizedRole === "Customer") normalizedRole = "Client";
+    // Capitalize first letter of each word for safety (e.g. "agent" → "Agent")
+    normalizedRole = normalizedRole
+      .split(" ")
+      .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(" ");
+    // Fix "Super admin" → "Super Admin"
+    if (normalizedRole === "Super admin") normalizedRole = "Super Admin";
+
+    if (!VALID_ROLES.has(normalizedRole)) {
+      await supabase.auth.signOut().catch(() => {});
+      setError("Your account role is not recognized. Please contact support.");
+      setIsLoading(false);
+      return;
+    }
+
+    // ── Step 4: Portal-specific access check ────────────────────────────
+    const portal = portalType ? portalConfig[portalType] : null;
+    if (portal && !portal.allowedRoles.has(normalizedRole as UserRole)) {
+      await supabase.auth.signOut().catch(() => {});
+      setError(portal.denyMessage);
+      setIsLoading(false);
+      return;
+    }
+
+    // ── Step 4b: Public login — restrict to Client and Agent only ────────
+    const publicOnlyRoles = new Set<UserRole>([UserRole.CLIENT, UserRole.AGENT]);
+    if (!portalType && !publicOnlyRoles.has(normalizedRole as UserRole)) {
+      await supabase.auth.signOut().catch(() => {});
+      setError("This login is for clients and agents only. Contact support if you need assistance.");
+      setIsLoading(false);
+      return;
+    }
+
+    // ── Step 5: Persist session preference ──────────────────────────────
     if (rememberMe) {
       localStorage.setItem("oneus_remember_me", "true");
     } else {
       localStorage.removeItem("oneus_remember_me");
-    }
-
-    // Normalize legacy "Customer" role to "Client"
-    const normalizedRole = profile.role === "Customer" ? "Client" : profile.role;
-
-    // Validate role against known UserRole values
-    if (!VALID_ROLES.has(normalizedRole)) {
-      setError("Invalid account role. Contact admin.");
-      setIsLoading(false);
-      return;
-    }
-
-    // Enforce portal-specific role restrictions (admin/manager isolated routes)
-    const portal = portalType ? portalConfig[portalType] : null;
-    if (portal && !portal.allowedRoles.has(normalizedRole as UserRole)) {
-      setError(portal.denyMessage);
-      setIsLoading(false);
-      return;
     }
 
     onLogin(normalizedRole as UserRole, data.user.id);
@@ -105,11 +155,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
       <PageMeta title={portal ? portal.title : "Login"} noindex />
       <div className="bg-white p-5 sm:p-8 md:p-10 rounded-2xl shadow-xl w-full max-w-md animate-fade-in border border-gray-100">
         <div className="text-center mb-8">
-          <img
-            src="/oneus-logo.png"
-            className="h-12 w-auto mx-auto mb-4"
-            alt="OneUs Logo"
-          />
+          <img src="/oneus-logo.png" className="h-12 w-auto mx-auto mb-4" alt="OneUs Logo" />
           <h2 className="text-3xl font-bold text-[#2E3192] mb-2">
             {portal ? portal.title : "Welcome Back"}
           </h2>
@@ -125,16 +171,11 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
         </div>
 
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleLogin();
-          }}
+          onSubmit={(e) => { e.preventDefault(); handleLogin(); }}
           className="space-y-5"
         >
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
-              Email Address
-            </label>
+            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Email Address</label>
             <input
               type="email"
               className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-[#2E3192] focus:ring-2 focus:ring-blue-100 transition-all"
@@ -145,9 +186,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
-              Password
-            </label>
+            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Password</label>
             <input
               type="password"
               className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:border-[#2E3192] focus:ring-2 focus:ring-blue-100 transition-all"
@@ -167,17 +206,12 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
               />
               <span className="text-gray-600">Remember me</span>
             </label>
-            <Link
-              to="/forgot-password"
-              className="text-[#2E3192] font-bold hover:underline"
-            >
+            <Link to="/forgot-password" className="text-[#2E3192] font-bold hover:underline">
               Forgot password?
             </Link>
           </div>
 
-          {error && (
-            <p className="text-red-500 text-sm text-center">{error}</p>
-          )}
+          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
 
           <button
             type="submit"
@@ -188,7 +222,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
           </button>
         </form>
 
-        {/* Client/Agent onboarding — only on public login, hidden on portal pages */}
+        {/* Client/Agent registration links — hidden on portal pages */}
         {!portalType && (
           <div className="mt-6 space-y-3">
             <p className="text-center text-xs text-gray-400 uppercase font-bold tracking-wider">New to OneUs?</p>
@@ -219,19 +253,9 @@ const Login: React.FC<LoginProps> = ({ onLogin, portalType }) => {
 
         <div className="mt-6 pt-4 border-t border-gray-100 text-center">
           {portalType ? (
-            <Link
-              to="/login"
-              className="text-xs text-gray-400 hover:text-gray-600"
-            >
-              &larr; Back to Login
-            </Link>
+            <Link to="/login" className="text-xs text-gray-400 hover:text-gray-600">&larr; Back to Login</Link>
           ) : (
-            <Link
-              to="/"
-              className="text-xs text-gray-400 hover:text-gray-600"
-            >
-              &larr; Back to Home
-            </Link>
+            <Link to="/" className="text-xs text-gray-400 hover:text-gray-600">&larr; Back to Home</Link>
           )}
         </div>
       </div>
